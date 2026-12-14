@@ -497,7 +497,7 @@ const dashboardStyles = `
   display: flex; align-items: center; gap: 3px; padding: 4px; border-radius: 999px;
 }
 .gd-dock-side { flex-direction: column; left: -24px; top: clamp(66px, 16vh, 153px); }
-.gd-dock-bottom { left: 50%; bottom: -24px; translate: -50% 0; }
+.gd-dock-bottom { display: none; left: 50%; bottom: -24px; translate: -50% 0; }
 .gd-dock a {
   z-index: 1; position: relative; display: flex; gap: 6px; justify-content: center; align-items: center;
   min-inline-size: 44px; min-block-size: 42px; padding: 0 14px; border-radius: 999px;
@@ -574,7 +574,7 @@ const dashboardStyles = `
   .gd-command-side, .gd-command-grid > .gd-activity { grid-column: 1; }
   .gd-metric-grid, .gd-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gd-dock-side { display: none; }
-  .gd-dock-bottom { position: fixed; inset: auto 11px calc(9px + env(safe-area-inset-bottom)); translate: none; justify-content: space-between; }
+  .gd-dock-bottom { display: flex; position: fixed; inset: auto 11px calc(9px + env(safe-area-inset-bottom)); translate: none; justify-content: space-between; }
   .gd-dock-bottom a { flex: 1; flex-direction: column; gap: 2px; padding: 3px 5px; min-block-size: 47px; line-height: 1.2; font-size: 9.5px; }
   .gd-dock-bottom a svg { width: 15px; height: 15px; }
   .gd-dock-bottom .gd-dock-text { display: none; }
@@ -1986,6 +1986,7 @@ export function GlassyDashboard({
       <style>{dashboardStyles}</style>
       <div className="gd-surround">
         <div className="gd-stage-wrap">
+          <Dock active={active} side select={selectView} />
           <main className="gd-stage">
             <div className="gd-stage-scroll" ref={scrollArea}>
               <header className="gd-view-head">
