@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { Check, Copy, Mail, Send } from 'lucide-react';
+import { Check, CheckCircle2, Copy, Loader2, Mail, Send } from 'lucide-react';
 
 export function ContactPage() {
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   const handleCopy = () => {
     navigator.clipboard?.writeText('hello@meetnorva.com');
@@ -14,12 +16,33 @@ export function ContactPage() {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const subject = encodeURIComponent(`Norva Inquiry from ${name || 'Founder'}`);
-    const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
-    window.location.href = `mailto:hello@meetnorva.com?subject=${subject}&body=${body}`;
-    setSent(true);
+    if (submitting) return;
+    setSubmitting(true);
+    setErrorMsg('');
+
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          message: message.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Could not send message. Please email hello@meetnorva.com directly.');
+        return;
+      }
+      setSent(true);
+    } catch {
+      setErrorMsg('Network error. Please try again or email hello@meetnorva.com.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -75,54 +98,77 @@ export function ContactPage() {
       </div>
 
       {/* 3-Field Contact Form */}
-      <form
-        onSubmit={handleSubmit}
-        className="liquid-glass-card space-y-4 rounded-[28px] p-6 sm:p-8"
-      >
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#17171C]">Name</label>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            className="w-full rounded-xl border border-black/[0.08] bg-white/85 px-3.5 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
-          />
+      {sent ? (
+        <div className="liquid-glass-card flex flex-col items-center gap-2 rounded-[28px] p-8 text-center">
+          <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+          <h2 className="text-lg font-semibold text-[#17171C]">Message sent!</h2>
+          <p className="text-sm text-[#5A5A66]">
+            Thanks, {name}. We&apos;ll reply to <strong>{email}</strong> from{' '}
+            <span className="font-medium text-[#17171C]">hello@meetnorva.com</span>.
+          </p>
         </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#17171C]">Email</label>
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@startup.com"
-            className="w-full rounded-xl border border-black/[0.08] bg-white/85 px-3.5 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block text-xs font-semibold text-[#17171C]">Message</label>
-          <textarea
-            rows={4}
-            required
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Tell us about your product or question..."
-            className="w-full rounded-xl border border-black/[0.08] bg-white/85 px-3.5 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
-          />
-        </div>
-
-        <button
-          type="submit"
-          className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 py-3 text-sm font-medium text-white transition-all hover:bg-black"
+      ) : (
+        <form
+          onSubmit={handleSubmit}
+          className="liquid-glass-card space-y-4 rounded-[28px] p-6 sm:p-8"
         >
-          <Send className="h-4 w-4" />
-          <span>{sent ? 'Opening Email Client...' : 'Send Message'}</span>
-        </button>
-      </form>
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#17171C]">Name</label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              className="w-full rounded-xl border border-black/[0.08] bg-white/85 px-3.5 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#17171C]">Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@startup.com"
+              className="w-full rounded-xl border border-black/[0.08] bg-white/85 px-3.5 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-[#17171C]">Message</label>
+            <textarea
+              rows={4}
+              required
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Tell us about your product or question..."
+              className="w-full rounded-xl border border-black/[0.08] bg-white/85 px-3.5 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
+            />
+          </div>
+
+          {errorMsg && <p className="text-xs font-medium text-rose-600">{errorMsg}</p>}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 py-3 text-sm font-medium text-white transition-all hover:bg-black disabled:opacity-60"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>Sending...</span>
+              </>
+            ) : (
+              <>
+                <Send className="h-4 w-4" />
+                <span>Send Message</span>
+              </>
+            )}
+          </button>
+        </form>
+      )}
     </section>
   );
 }

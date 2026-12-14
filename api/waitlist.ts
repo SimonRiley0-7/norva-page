@@ -1,7 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isSmtpConfigured, sendMail } from './_mailer';
 
 interface VercelRequest extends IncomingMessage {
-  body?: { email?: string } | string;
+  body?: { email?: string; product_url?: string | null; goal?: string | null } | string;
 }
 
 interface VercelResponse extends ServerResponse {
@@ -14,20 +15,28 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const supabaseUrl = process.env.SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const hasSupabase = Boolean(supabaseUrl && serviceKey);
+  const hasSmtp = isSmtpConfigured();
 
-  if (!supabaseUrl || !serviceKey) {
+  if (!hasSupabase && !hasSmtp) {
     return res.status(503).json({
-      error: 'Waitlist storage is not configured yet. Please set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.',
+      error:
+        'Waitlist storage and SMTP are not configured yet. Please set SUPABASE_* or SMTP_* env vars.',
     });
   }
 
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    'Content-Type': 'application/json',
-  };
+  const headers = hasSupabase
+    ? {
+        apikey: serviceKey!,
+        Authorization: `Bearer ${serviceKey!}`,
+        'Content-Type': 'application/json',
+      }
+    : undefined;
 
   if (req.method === 'GET') {
+    if (!hasSupabase || !headers) {
+      return res.status(200).json({ count: null });
+    }
     const countRes = await fetch(`${supabaseUrl}/rest/v1/waitlist?select=id`, {
       method: 'HEAD',
       headers: { ...headers, Prefer: 'count=exact' },
@@ -37,24 +46,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ count: Number.isFinite(count) ? count : null });
   }
 
+  const parsed = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+  const email = String(parsed.email || '').trim().toLowerCase();
+
   if (req.method === 'PATCH') {
-    const parsed = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-    const email = String(parsed.email || '').trim().toLowerCase();
     if (!EMAIL_RE.test(email)) {
       return res.status(400).json({ error: 'Valid email required.' });
     }
-    const patchRes = await fetch(
-      `${supabaseUrl}/rest/v1/waitlist?email=eq.${encodeURIComponent(email)}`,
-      {
+
+    if (hasSupabase && headers) {
+      await fetch(`${supabaseUrl}/rest/v1/waitlist?email=eq.${encodeURIComponent(email)}`, {
         method: 'PATCH',
         headers,
         body: JSON.stringify({
           product_url: parsed.product_url || null,
           goal: parsed.goal || null,
         }),
-      },
-    );
-    return res.status(patchRes.ok ? 200 : 502).json({ ok: patchRes.ok });
+      });
+    }
+
+    if (hasSmtp) {
+      await sendMail({
+        subject: `[Norva Beta] Founder details added: ${email}`,
+        replyTo: email,
+        text: `Email: ${email}\nProduct URL: ${parsed.product_url || 'Not provided'}\nPrimary Goal: ${parsed.goal || 'Not specified'}`,
+      }).catch((err) => console.error('Waitlist PATCH SMTP error:', err));
+    }
+
+    return res.status(200).json({ ok: true });
   }
 
   if (req.method !== 'POST') {
@@ -62,33 +81,47 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const parsed = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-  const email = String(parsed.email || '').trim().toLowerCase();
-
   if (!EMAIL_RE.test(email)) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
 
-  const insertRes = await fetch(`${supabaseUrl}/rest/v1/waitlist`, {
-    method: 'POST',
-    headers: { ...headers, Prefer: 'resolution=ignore-duplicates,return=minimal' },
-    body: JSON.stringify({ email, source: 'norva-page' }),
-  });
+  let totalCount: number | null = null;
 
-  if (!insertRes.ok) {
-    const detail = await insertRes.text().catch(() => '');
-    return res.status(502).json({ error: 'Could not save your email right now.', detail });
+  if (hasSupabase && headers) {
+    const insertRes = await fetch(`${supabaseUrl}/rest/v1/waitlist`, {
+      method: 'POST',
+      headers: { ...headers, Prefer: 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify({ email, source: 'norva-page' }),
+    });
+
+    if (!insertRes.ok) {
+      const detail = await insertRes.text().catch(() => '');
+      return res.status(502).json({ error: 'Could not save your email right now.', detail });
+    }
+
+    const countRes = await fetch(`${supabaseUrl}/rest/v1/waitlist?select=id`, {
+      method: 'HEAD',
+      headers: { ...headers, Prefer: 'count=exact' },
+    });
+    const range = countRes.headers.get('content-range');
+    const parsedCount = range ? Number(range.split('/')[1]) : null;
+    totalCount = Number.isFinite(parsedCount) ? parsedCount : null;
   }
 
-  const countRes = await fetch(`${supabaseUrl}/rest/v1/waitlist?select=id`, {
-    method: 'HEAD',
-    headers: { ...headers, Prefer: 'count=exact' },
-  });
-  const range = countRes.headers.get('content-range');
-  const totalCount = range ? Number(range.split('/')[1]) : null;
+  if (hasSmtp) {
+    try {
+      await sendMail({
+        subject: `[Norva Beta] New waitlist signup: ${email}`,
+        replyTo: email,
+        text: `New founder joined the Norva Private Beta waitlist:\n\nEmail: ${email}\nSource: norva-page`,
+      });
+    } catch (err) {
+      console.error('Waitlist POST SMTP error:', err);
+      if (!hasSupabase) {
+        return res.status(502).json({ error: 'Could not deliver signup email right now.' });
+      }
+    }
+  }
 
-  return res.status(200).json({
-    ok: true,
-    totalCount: Number.isFinite(totalCount) ? totalCount : null,
-  });
+  return res.status(200).json({ ok: true, totalCount });
 }
