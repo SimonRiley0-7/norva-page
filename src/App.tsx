@@ -64,10 +64,12 @@ export function App() {
 
   const scrollToBeta = () => navigate('/#beta-waitlist');
 
+  const isAppRoute = currentPath === '/app';
+
   return (
     <div className="relative min-h-screen bg-[#FAF9F7] text-[#17171C]">
       <Background />
-      <Navbar currentPath={currentPath} onNavigate={navigate} />
+      {!isAppRoute && <Navbar currentPath={currentPath} onNavigate={navigate} />}
       <main className="relative z-10">
         {currentPath === '/admin' ? (
           <AdminPage onNavigateHome={() => navigate('/')} />
@@ -98,7 +100,7 @@ export function App() {
           </>
         )}
       </main>
-      <Footer onNavigate={navigate} />
+      {!isAppRoute && <Footer onNavigate={navigate} />}
     </div>
   );
 }
