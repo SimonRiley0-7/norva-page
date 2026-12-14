@@ -5,13 +5,16 @@ import {
   ArrowRight,
   Check,
   Download,
+  FileText,
   Globe,
   ImagePlus,
   MessageSquare,
   Rocket,
+  ShieldCheck,
   Sparkles,
   Upload,
   Users,
+  Wand2,
   X,
 } from 'lucide-react';
 import { BorderBeam } from '../BorderBeam';
@@ -69,39 +72,53 @@ function LinkedInIcon({ className = 'h-4 w-4' }: { className?: string }) {
   );
 }
 
-const TONE_OPTIONS: { id: OnboardingTone; title: string; sample: string }[] = [
+const TONE_OPTIONS: {
+  id: OnboardingTone;
+  title: string;
+  badge: string;
+  sample: string;
+}[] = [
   {
     id: 'casual',
-    title: 'Casual',
-    sample: 'automod flags links fast. answer cleanly first, drop link only if they ask.',
+    title: 'Casual & Direct',
+    badge: 'Lowercase · Zero fluff',
+    sample: "automod flags links fast. answer cleanly first, drop link only if they ask.",
   },
   {
     id: 'builder',
-    title: 'Builder',
+    title: 'Builder-to-Builder',
+    badge: 'Concrete · Technical',
     sample: 'We hit the same pacing limit — 90m gaps fixed drops without touching OAuth.',
   },
   {
     id: 'warm',
-    title: 'Warm',
+    title: 'Warm & Concise',
+    badge: 'Friendly · B2B-safe',
     sample: 'Totally normal early on! Happy to share the checklist we used if helpful.',
   },
 ];
 
-const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
+const STEPS = [
+  { id: 1 as const, label: 'Product', icon: Rocket },
+  { id: 2 as const, label: 'Goal & Apps', icon: Sparkles },
+  { id: 3 as const, label: 'How You Talk', icon: Wand2 },
+];
 
 export function OnboardingWizard({
   userName,
   initialData,
   onComplete,
 }: OnboardingWizardProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
 
+  // Step 1: Product + Optional Logo
   const [productName, setProductName] = useState(initialData?.productName || '');
   const [productLogo, setProductLogo] = useState(initialData?.productLogo || '');
   const [productUrl, setProductUrl] = useState(initialData?.productUrl || '');
   const [oneLiner, setOneLiner] = useState(initialData?.oneLiner || '');
   const [audience, setAudience] = useState(initialData?.audience || '');
 
+  // Step 2: Goal, Platforms & Duration
   const [goal, setGoal] = useState<OnboardingGoal>(initialData?.goal || 'waitlist');
   const [customGoal, setCustomGoal] = useState(initialData?.customGoal || '');
   const [destinationUrl, setDestinationUrl] = useState(initialData?.destinationUrl || '');
@@ -115,6 +132,7 @@ export function OnboardingWizard({
     initialData?.pacing || 'conservative',
   );
 
+  // Step 3: How You Talk
   const [tone, setTone] = useState<OnboardingTone>(initialData?.tone || 'casual');
   const [redditConnected, setRedditConnected] = useState(
     initialData?.redditConnected || false,
@@ -134,7 +152,9 @@ export function OnboardingWizard({
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') setProductLogo(reader.result);
+      if (typeof reader.result === 'string') {
+        setProductLogo(reader.result);
+      }
     };
     reader.readAsDataURL(file);
   };
@@ -155,8 +175,8 @@ export function OnboardingWizard({
     setError('');
 
     if (step === 1) {
-      if (!productName.trim()) {
-        setError('Enter your product name.');
+      if (!productName.trim() || !oneLiner.trim()) {
+        setError('Please enter your product name and a short description.');
         return;
       }
       setStep(2);
@@ -164,24 +184,15 @@ export function OnboardingWizard({
     }
 
     if (step === 2) {
-      if (!oneLiner.trim()) {
-        setError('Add a short description.');
-        return;
-      }
-      setStep(3);
-      return;
-    }
-
-    if (step === 3) {
       if (platforms.length === 0) {
-        setError('Pick at least one platform.');
+        setError('Select at least one platform.');
         return;
       }
       if (goal === 'custom' && !customGoal.trim()) {
-        setError('Describe your custom goal.');
+        setError('Please describe your custom goal.');
         return;
       }
-      setStep(4);
+      setStep(3);
       return;
     }
 
@@ -208,521 +219,591 @@ export function OnboardingWizard({
   const activeToneObj = TONE_OPTIONS.find((t) => t.id === tone)!;
 
   return (
-    <section className="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 pt-24 pb-16 sm:px-6">
-      {/* Apple Progress Dots */}
-      <div className="mb-8 flex items-center gap-2" aria-label={`Step ${step} of 4`}>
-        {([1, 2, 3, 4] as const).map((dot) => (
-          <motion.button
-            key={dot}
-            type="button"
-            layout
-            onClick={() => {
-              if (dot < step) setStep(dot);
-            }}
-            transition={{ type: 'spring', stiffness: 450, damping: 30 }}
-            className={`h-1.5 rounded-full transition-colors ${
-              dot < step ? 'cursor-pointer' : 'cursor-default'
-            } ${
-              dot === step
-                ? 'w-7 bg-[#7B5CF0]'
-                : dot < step
-                  ? 'w-2.5 bg-[#7B5CF0]/45'
-                  : 'w-1.5 bg-black/15'
-            }`}
-            aria-label={`Step ${dot}`}
-          />
-        ))}
-      </div>
+    <section className="relative z-10 flex min-h-screen items-center justify-center px-4 pt-24 pb-16 sm:px-6">
+      <motion.div
+        initial={{ opacity: 0, y: 14, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="liquid-glass-card relative w-full max-w-[640px] overflow-hidden rounded-[34px] p-6 sm:p-9"
+      >
+        <BorderBeam duration={8} colorFrom="#7B5CF0" colorTo="#C4B0FA" />
 
-      <div className="w-full max-w-[540px]">
+        {/* Animated 3-Node Pill Stepper */}
+        <div className="mb-7 flex items-center justify-between gap-2 rounded-full border border-white/80 bg-white/60 p-1.5 backdrop-blur-md">
+          {STEPS.map((s) => {
+            const Icon = s.icon;
+            const isCurrent = step === s.id;
+            const isDone = step > s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  if (s.id < step) setStep(s.id);
+                }}
+                className={`relative flex flex-1 items-center justify-center gap-2 rounded-full py-2 text-xs font-medium transition-colors ${
+                  s.id < step ? 'cursor-pointer' : 'cursor-default'
+                } ${isCurrent ? 'text-white' : isDone ? 'text-[#17171C]' : 'text-[#8E8E98]'}`}
+              >
+                {isCurrent && (
+                  <motion.span
+                    layoutId="norva-onboard-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#17171C] shadow-sm"
+                  />
+                )}
+                <span className="relative z-10 inline-flex items-center gap-1.5">
+                  {isDone ? (
+                    <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white">
+                      <Check className="h-2.5 w-2.5" />
+                    </span>
+                  ) : (
+                    <Icon
+                      className={`h-3.5 w-3.5 ${
+                        isCurrent ? 'text-[#C4B0FA]' : 'text-current'
+                      }`}
+                    />
+                  )}
+                  <span className="hidden sm:inline">{s.label}</span>
+                  <span className="sm:hidden">{s.id}</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <form onSubmit={handleNext}>
           <AnimatePresence mode="wait">
-            {/* PAGE 1: Animated Orb + Only Product Name */}
-            {step === 1 && (
-              <motion.div
-                key="step-1"
-                initial={{ opacity: 0, y: 18, scale: 0.97 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -16, scale: 0.97 }}
-                transition={{ duration: 0.36, ease: APPLE_EASE }}
-                className="flex flex-col items-center text-center"
-              >
-                <div className="relative mb-8 flex h-28 w-28 items-center justify-center">
-                  <motion.div
-                    animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0.75, 0.45] }}
-                    transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-                    className="absolute inset-0 rounded-full bg-[#7B5CF0]/25 blur-2xl"
-                  />
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 22, repeat: Infinity, ease: 'linear' }}
-                    className="absolute inset-1 rounded-full border border-dashed border-[#7B5CF0]/35"
-                  />
-                  <motion.div
-                    animate={{ rotate: -360 }}
-                    transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-                    className="absolute inset-3.5 rounded-full border border-[#C4B0FA]/50"
-                  />
-                  <motion.div
-                    animate={{ scale: productName.trim() ? 1.06 : 1 }}
-                    transition={{ type: 'spring', stiffness: 320, damping: 22 }}
-                    className="liquid-glass-card relative flex h-16 w-16 items-center justify-center rounded-[22px] shadow-[0_14px_34px_-10px_rgba(123,92,240,0.42)]"
-                  >
-                    <Rocket className="h-7 w-7 text-[#7B5CF0]" />
-                  </motion.div>
-                </div>
+            <motion.div
+              key={step}
+              initial={{ opacity: 0, y: 10, scale: 0.99 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -10, scale: 0.99 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {step === 1 && (
+                <div className="space-y-4">
+                  <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                    <div>
+                      <h1 className="text-[28px] leading-tight font-medium tracking-tight text-[#17171C] sm:text-[32px]">
+                        Your{' '}
+                        <span className="font-serif font-normal text-[#7B5CF0] italic">
+                          product,
+                        </span>{' '}
+                        {firstName}.
+                      </h1>
+                      <p className="mt-1 text-xs text-[#5A5A66]">
+                        Upload your logo if you have one and tell Norva what you&apos;re building.
+                      </p>
+                    </div>
 
-                <p className="mb-2 font-mono text-[11px] font-medium tracking-wider text-[#7B5CF0] uppercase">
-                  Hey {firstName}
-                </p>
+                    {/* Interactive Product Logo Uploader */}
+                    <div className="relative shrink-0 self-start sm:self-auto">
+                      <motion.label
+                        whileHover={{ scale: 1.04 }}
+                        whileTap={{ scale: 0.96 }}
+                        className="group relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border border-dashed border-[#7B5CF0]/45 bg-white/85 shadow-sm transition-colors hover:border-[#7B5CF0]"
+                        title="Upload product logo (optional)"
+                      >
+                        {productLogo ? (
+                          <motion.img
+                            initial={{ scale: 0.7, opacity: 0 }}
+                            animate={{ scale: 1, opacity: 1 }}
+                            src={productLogo}
+                            alt="Product logo"
+                            className="h-full w-full object-contain p-1.5"
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center gap-0.5 text-[#7B5CF0]">
+                            <ImagePlus className="h-5 w-5 transition-transform group-hover:scale-110" />
+                            <span className="font-mono text-[9px] font-medium text-[#5A5A66]">
+                              Logo
+                            </span>
+                          </div>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          onChange={handleLogoUpload}
+                          className="hidden"
+                        />
+                      </motion.label>
 
-                <h1 className="text-[36px] leading-[1.08] font-medium tracking-tight text-[#17171C] sm:text-[46px]">
-                  What are you{' '}
-                  <span className="font-serif font-normal text-[#7B5CF0] italic">building?</span>
-                </h1>
-
-                <div className="mt-8 w-full max-w-[420px]">
-                  <div className="liquid-glass-card relative overflow-hidden rounded-full px-6 py-3.5 shadow-[0_18px_50px_-16px_rgba(23,23,28,0.12)]">
-                    <BorderBeam duration={7} colorFrom="#7B5CF0" colorTo="#C4B0FA" />
-                    <input
-                      type="text"
-                      required
-                      autoFocus
-                      value={productName}
-                      onChange={(e) => setProductName(e.target.value)}
-                      placeholder="Your product name"
-                      className="w-full bg-transparent text-center text-[20px] font-medium tracking-tight text-[#17171C] placeholder:text-[#9CA3AF] focus:outline-none sm:text-[22px]"
-                    />
+                      {productLogo && (
+                        <button
+                          type="button"
+                          onClick={() => setProductLogo('')}
+                          aria-label="Remove logo"
+                          className="absolute -top-1.5 -right-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[#17171C] text-white shadow-sm hover:bg-black"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
 
-                {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}
-
-                <motion.button
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.96 }}
-                  type="submit"
-                  className="mt-7 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#17171C] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/15 hover:bg-black"
-                >
-                  <span>Continue</span>
-                  <ArrowRight className="h-4 w-4" />
-                </motion.button>
-              </motion.div>
-            )}
-
-            {/* PAGE 2: Cardless Minimal Product Details + Logo Upload */}
-            {step === 2 && (
-              <motion.div
-                key="step-2"
-                initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -16, scale: 0.98 }}
-                transition={{ duration: 0.34, ease: APPLE_EASE }}
-                className="flex flex-col items-center text-center"
-              >
-                {/* Logo Upload Circle */}
-                <div className="relative mb-5">
-                  <motion.label
-                    whileHover={{ scale: 1.06, rotate: -2 }}
-                    whileTap={{ scale: 0.95 }}
-                    className="group relative flex h-16 w-16 cursor-pointer items-center justify-center overflow-hidden rounded-[22px] border border-dashed border-[#7B5CF0]/45 bg-white/85 shadow-sm backdrop-blur-md transition-colors hover:border-[#7B5CF0]"
-                    title="Upload logo (optional)"
-                  >
-                    {productLogo ? (
-                      <motion.img
-                        initial={{ scale: 0.6, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        src={productLogo}
-                        alt={productName}
-                        className="h-full w-full object-contain p-2"
-                      />
-                    ) : (
-                      <div className="flex flex-col items-center gap-0.5 text-[#7B5CF0]">
-                        <ImagePlus className="h-5 w-5" />
-                        <span className="font-mono text-[9px] text-[#6B6B78]">Logo</span>
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[#5A5A66]">
+                        Product Name *
+                      </label>
+                      <div className="flex items-center gap-2.5 rounded-2xl border border-[#E8E6E1] bg-white/90 px-3.5 py-2.5 transition-colors focus-within:border-[#7B5CF0]">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#7B5CF0]/12 text-[#7B5CF0]">
+                          <Rocket className="h-3.5 w-3.5" />
+                        </span>
+                        <input
+                          type="text"
+                          required
+                          autoFocus
+                          value={productName}
+                          onChange={(e) => setProductName(e.target.value)}
+                          placeholder="e.g. Norva"
+                          className="w-full bg-transparent text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
+                        />
                       </div>
-                    )}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
-                      onChange={handleLogoUpload}
-                      className="hidden"
-                    />
-                  </motion.label>
-                  {productLogo && (
-                    <button
-                      type="button"
-                      onClick={() => setProductLogo('')}
-                      aria-label="Remove logo"
-                      className="absolute -top-1.5 -right-1.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-[#17171C] text-white"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
+                    </div>
 
-                <h2 className="text-[32px] leading-[1.08] font-medium tracking-tight text-[#17171C] sm:text-[40px]">
-                  About{' '}
-                  <span className="font-serif font-normal text-[#7B5CF0] italic">
-                    {productName}
-                  </span>
-                </h2>
-
-                <div className="mt-7 w-full space-y-3 text-left">
-                  <div className="liquid-glass-pill flex items-center gap-3 rounded-full px-5 py-3">
-                    <Globe className="h-4 w-4 shrink-0 text-[#7B5CF0]" />
-                    <input
-                      type="text"
-                      autoFocus
-                      value={productUrl}
-                      onChange={(e) => setProductUrl(e.target.value)}
-                      placeholder="Website URL (optional)"
-                      className="w-full bg-transparent text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
-                    />
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-[#5A5A66]">
+                        Website URL
+                      </label>
+                      <div className="flex items-center gap-2.5 rounded-2xl border border-[#E8E6E1] bg-white/90 px-3.5 py-2.5 transition-colors focus-within:border-[#7B5CF0]">
+                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-600">
+                          <Globe className="h-3.5 w-3.5" />
+                        </span>
+                        <input
+                          type="text"
+                          value={productUrl}
+                          onChange={(e) => setProductUrl(e.target.value)}
+                          placeholder="https://yourproduct.com"
+                          className="w-full bg-transparent text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
+                        />
+                      </div>
+                    </div>
                   </div>
 
-                  <div className="liquid-glass-card rounded-[24px] px-5 py-3.5">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[#5A5A66]">
+                      What does it do? *
+                    </label>
                     <textarea
                       rows={2}
                       required
                       value={oneLiner}
                       onChange={(e) => setOneLiner(e.target.value)}
-                      placeholder="What does it do? (1–2 lines)"
-                      className="w-full resize-none bg-transparent text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
+                      placeholder="1–2 lines on the problem you solve and who it helps"
+                      className="w-full rounded-2xl border border-[#E8E6E1] bg-white/90 px-4 py-3 text-sm text-[#17171C] placeholder:text-[#8E8E98] transition-colors focus:border-[#7B5CF0] focus:outline-none"
                     />
                   </div>
 
-                  <div className="liquid-glass-pill flex items-center gap-3 rounded-full px-5 py-3">
-                    <Users className="h-4 w-4 shrink-0 text-[#7B5CF0]" />
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[#5A5A66]">
+                      Target Audience
+                    </label>
                     <input
                       type="text"
                       value={audience}
                       onChange={(e) => setAudience(e.target.value)}
-                      placeholder="Target audience (e.g. SaaS founders)"
-                      className="w-full bg-transparent text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
+                      placeholder="e.g. Early-stage SaaS founders, indie hackers"
+                      className="w-full rounded-2xl border border-[#E8E6E1] bg-white/90 px-4 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] transition-colors focus:border-[#7B5CF0] focus:outline-none"
                     />
                   </div>
                 </div>
+              )}
 
-                {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}
+              {step === 2 && (
+                <div className="space-y-5">
+                  <div>
+                    <h1 className="text-[28px] leading-tight font-medium tracking-tight text-[#17171C] sm:text-[32px]">
+                      Pick your{' '}
+                      <span className="font-serif font-normal text-[#7B5CF0] italic">
+                        goal &amp; apps.
+                      </span>
+                    </h1>
+                  </div>
 
-                <div className="mt-7 flex items-center gap-3">
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    type="button"
-                    onClick={() => setStep(1)}
-                    className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-5 py-3 text-xs font-medium text-[#5A5A66] hover:text-[#17171C]"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Back</span>
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.96 }}
-                    type="submit"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#17171C] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/15 hover:bg-black"
-                  >
-                    <span>Continue</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
+                  {/* Animated Goal Cards */}
+                  <div className="grid gap-2.5 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          id: 'waitlist',
+                          label: 'Waitlist Signups',
+                          sub: 'Count signups',
+                          icon: Users,
+                          color: 'bg-[#7B5CF0]/12 text-[#7B5CF0]',
+                        },
+                        {
+                          id: 'downloads',
+                          label: 'App Downloads',
+                          sub: 'Count .dmg / .exe',
+                          icon: Download,
+                          color: 'bg-emerald-500/12 text-emerald-600',
+                        },
+                        {
+                          id: 'custom',
+                          label: 'Custom Goal',
+                          sub: 'Demo / Discord',
+                          icon: Sparkles,
+                          color: 'bg-amber-500/12 text-amber-600',
+                        },
+                      ] as const
+                    ).map((g) => {
+                      const Icon = g.icon;
+                      const active = goal === g.id;
+                      return (
+                        <motion.button
+                          key={g.id}
+                          type="button"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => setGoal(g.id)}
+                          className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${
+                            active
+                              ? 'border-[#7B5CF0] bg-[#7B5CF0]/8 shadow-sm'
+                              : 'border-[#E8E6E1] bg-white/85 hover:bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${g.color}`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            {active && (
+                              <motion.span
+                                initial={{ scale: 0 }}
+                                animate={{ scale: 1 }}
+                                className="flex h-5 w-5 items-center justify-center rounded-full bg-[#7B5CF0] text-white"
+                              >
+                                <Check className="h-3 w-3" />
+                              </motion.span>
+                            )}
+                          </div>
+                          <div className="mt-2.5 text-xs font-semibold text-[#17171C]">
+                            {g.label}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-[#5A5A66]">{g.sub}</div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
 
-            {/* PAGE 3: Cardless Minimal Goal & Channels */}
-            {step === 3 && (
-              <motion.div
-                key="step-3"
-                initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -16, scale: 0.98 }}
-                transition={{ duration: 0.34, ease: APPLE_EASE }}
-                className="flex flex-col items-center text-center"
-              >
-                <h2 className="text-[32px] leading-[1.08] font-medium tracking-tight text-[#17171C] sm:text-[40px]">
-                  Where should it{' '}
-                  <span className="font-serif font-normal text-[#7B5CF0] italic">grow?</span>
-                </h2>
-
-                {/* Goal Pills */}
-                <div className="mt-7 grid w-full grid-cols-3 gap-2.5">
-                  {(
-                    [
-                      { id: 'waitlist', label: 'Waitlist', icon: Users },
-                      { id: 'downloads', label: 'Downloads', icon: Download },
-                      { id: 'custom', label: 'Custom', icon: Sparkles },
-                    ] as const
-                  ).map((g) => {
-                    const Icon = g.icon;
-                    const active = goal === g.id;
-                    return (
-                      <motion.button
-                        key={g.id}
-                        type="button"
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => setGoal(g.id)}
-                        className={`flex cursor-pointer flex-col items-center gap-2 rounded-[22px] p-4 transition-all ${
-                          active
-                            ? 'bg-[#17171C] text-white shadow-lg shadow-black/15'
-                            : 'liquid-glass-card text-[#17171C]'
-                        }`}
-                      >
-                        <Icon
-                          className={`h-5 w-5 ${active ? 'text-[#C4B0FA]' : 'text-[#7B5CF0]'}`}
-                        />
-                        <span className="text-xs font-medium">{g.label}</span>
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                {goal === 'custom' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="liquid-glass-pill mt-3 w-full rounded-full px-5 py-2.5"
-                  >
-                    <input
+                  {goal === 'custom' && (
+                    <motion.input
+                      initial={{ opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
                       type="text"
                       value={customGoal}
                       onChange={(e) => setCustomGoal(e.target.value)}
-                      placeholder="Describe your goal (e.g. Calendly demo)"
-                      className="w-full bg-transparent text-center text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
+                      placeholder="Specify your goal (e.g. Book 15m Calendly demo)"
+                      className="w-full rounded-2xl border border-[#7B5CF0]/50 bg-white px-4 py-2.5 text-xs text-[#17171C] focus:border-[#7B5CF0] focus:outline-none"
                     />
-                  </motion.div>
-                )}
+                  )}
 
-                <div className="liquid-glass-pill mt-3 w-full rounded-full px-5 py-3">
-                  <input
-                    type="text"
-                    value={destinationUrl}
-                    onChange={(e) => setDestinationUrl(e.target.value)}
-                    placeholder={`Destination link (${productUrl || 'https://...'})`}
-                    className="w-full bg-transparent text-center text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
-                  />
-                </div>
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-[#5A5A66]">
+                      Destination Link
+                    </label>
+                    <input
+                      type="text"
+                      value={destinationUrl}
+                      onChange={(e) => setDestinationUrl(e.target.value)}
+                      placeholder={productUrl || 'https://yourproduct.com/waitlist'}
+                      className="w-full rounded-2xl border border-[#E8E6E1] bg-white/90 px-4 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
+                    />
+                  </div>
 
-                {/* Platforms */}
-                <div className="mt-4 grid w-full grid-cols-3 gap-2.5">
-                  {(
-                    [
-                      { id: 'reddit', name: 'Reddit', icon: RedditIcon, color: 'text-[#FF4500]' },
-                      { id: 'x', name: 'X', icon: XIcon, color: 'text-[#17171C]' },
-                      { id: 'linkedin', name: 'LinkedIn', icon: LinkedInIcon, color: 'text-[#0A66C2]' },
-                    ] as const
-                  ).map((p) => {
-                    const Icon = p.icon;
-                    const active = platforms.includes(p.id);
-                    return (
-                      <motion.button
-                        key={p.id}
+                  {/* Animated Brand Platform Cards */}
+                  <div>
+                    <label className="mb-2 block text-xs font-medium text-[#5A5A66]">
+                      Platforms
+                    </label>
+                    <div className="grid gap-2.5 sm:grid-cols-3">
+                      {(
+                        [
+                          {
+                            id: 'reddit',
+                            name: 'Reddit',
+                            note: 'OAuth · 1-Click',
+                            icon: RedditIcon,
+                            badgeClass: 'bg-[#FF4500]/12 text-[#FF4500]',
+                          },
+                          {
+                            id: 'x',
+                            name: 'X',
+                            note: 'Assisted Open',
+                            icon: XIcon,
+                            badgeClass: 'bg-black/8 text-[#17171C]',
+                          },
+                          {
+                            id: 'linkedin',
+                            name: 'LinkedIn',
+                            note: 'Assisted Open',
+                            icon: LinkedInIcon,
+                            badgeClass: 'bg-[#0A66C2]/12 text-[#0A66C2]',
+                          },
+                        ] as const
+                      ).map((p) => {
+                        const Icon = p.icon;
+                        const active = platforms.includes(p.id);
+                        return (
+                          <motion.button
+                            key={p.id}
+                            type="button"
+                            whileHover={{ y: -2 }}
+                            whileTap={{ scale: 0.97 }}
+                            onClick={() => togglePlatform(p.id)}
+                            className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${
+                              active
+                                ? 'border-[#17171C] bg-[#17171C] text-white shadow-md'
+                                : 'border-[#E8E6E1] bg-white/85 text-[#17171C] hover:bg-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span
+                                className={`flex h-8 w-8 items-center justify-center rounded-xl ${
+                                  active ? 'bg-white/15 text-white' : p.badgeClass
+                                }`}
+                              >
+                                <Icon className="h-4 w-4" />
+                              </span>
+                              {active && (
+                                <motion.span
+                                  initial={{ scale: 0 }}
+                                  animate={{ scale: 1 }}
+                                  className="flex h-5 w-5 items-center justify-center rounded-full bg-[#7B5CF0] text-white"
+                                >
+                                  <Check className="h-3 w-3" />
+                                </motion.span>
+                              )}
+                            </div>
+                            <div className="mt-2.5 text-xs font-semibold">{p.name}</div>
+                            <div
+                              className={`mt-0.5 text-[10.5px] ${
+                                active ? 'text-white/70' : 'text-[#6B6B78]'
+                              }`}
+                            >
+                              {p.note}
+                            </div>
+                          </motion.button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-1.5">
+                      {([3, 7, 14, 30] as const).map((d) => (
+                        <motion.button
+                          key={d}
+                          type="button"
+                          whileTap={{ scale: 0.94 }}
+                          onClick={() => setDurationDays(d)}
+                          className={`cursor-pointer rounded-full px-3 py-1 font-mono text-xs font-medium transition-all ${
+                            durationDays === d
+                              ? 'bg-[#7B5CF0] text-white'
+                              : 'border border-[#E8E6E1] bg-white text-[#5A5A66]'
+                          }`}
+                        >
+                          {d}d
+                        </motion.button>
+                      ))}
+                    </div>
+
+                    <div className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] p-0.5 text-[11px]">
+                      <button
                         type="button"
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => togglePlatform(p.id)}
-                        className={`flex cursor-pointer items-center justify-center gap-2 rounded-full py-3 text-xs font-medium transition-all ${
-                          active
-                            ? 'bg-[#7B5CF0] text-white shadow-md shadow-[#7B5CF0]/25'
-                            : 'liquid-glass-pill text-[#5A5A66]'
+                        onClick={() => setPacing('conservative')}
+                        className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-all ${
+                          pacing === 'conservative'
+                            ? 'bg-white text-[#17171C] shadow-2xs'
+                            : 'text-[#5A5A66]'
                         }`}
                       >
-                        <Icon className={`h-4 w-4 ${active ? 'text-white' : p.color}`} />
-                        <span>{p.name}</span>
-                      </motion.button>
-                    );
-                  })}
+                        90m Safe
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPacing('standard')}
+                        className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-all ${
+                          pacing === 'standard'
+                            ? 'bg-white text-[#17171C] shadow-2xs'
+                            : 'text-[#5A5A66]'
+                        }`}
+                      >
+                        45m Standard
+                      </button>
+                    </div>
+                  </div>
                 </div>
+              )}
 
-                {/* Duration & Pacing */}
-                <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                  {([3, 7, 14, 30] as const).map((d) => (
-                    <button
-                      key={d}
+              {step === 3 && (
+                <div className="space-y-4">
+                  <div>
+                    <h1 className="text-[28px] leading-tight font-medium tracking-tight text-[#17171C] sm:text-[32px]">
+                      How do you{' '}
+                      <span className="font-serif font-normal text-[#7B5CF0] italic">talk?</span>
+                    </h1>
+                  </div>
+
+                  {/* Animated Tone Selector Pills + Live Morphing Reply Preview */}
+                  <div className="grid grid-cols-3 gap-2">
+                    {TONE_OPTIONS.map((t) => {
+                      const active = tone === t.id;
+                      return (
+                        <motion.button
+                          key={t.id}
+                          type="button"
+                          whileHover={{ y: -1 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => setTone(t.id)}
+                          className={`cursor-pointer rounded-2xl border p-3 text-left transition-all ${
+                            active
+                              ? 'border-[#7B5CF0] bg-[#7B5CF0]/8'
+                              : 'border-[#E8E6E1] bg-white/80 hover:bg-white'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs font-semibold text-[#17171C]">
+                            <span>{t.title.split(' ')[0]}</span>
+                            {active && <Check className="h-3.5 w-3.5 text-[#7B5CF0]" />}
+                          </div>
+                          <div className="mt-0.5 text-[10.5px] text-[#5A5A66]">{t.badge}</div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Live Animated Reply Preview */}
+                  <div className="liquid-glass-stage rounded-2xl p-4">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[#7B5CF0]">
+                      <Wand2 className="h-3.5 w-3.5" />
+                      <span>Sample reply in {activeToneObj.title}</span>
+                    </div>
+                    <AnimatePresence mode="wait">
+                      <motion.p
+                        key={tone}
+                        initial={{ opacity: 0, y: 4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        transition={{ duration: 0.18 }}
+                        className="text-xs leading-relaxed text-[#17171C]"
+                      >
+                        &ldquo;{activeToneObj.sample}&rdquo;
+                      </motion.p>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Optional Real Style Sources */}
+                  <div className="flex flex-wrap gap-2">
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
                       type="button"
-                      onClick={() => setDurationDays(d)}
-                      className={`cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-xs font-medium transition-all ${
-                        durationDays === d
-                          ? 'bg-[#17171C] text-white'
-                          : 'liquid-glass-pill text-[#5A5A66]'
+                      onClick={() => setRedditConnected((v) => !v)}
+                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all ${
+                        redditConnected
+                          ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700'
+                          : 'border-[#E8E6E1] bg-white text-[#17171C]'
                       }`}
                     >
-                      {d}d
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setPacing((p) => (p === 'conservative' ? 'standard' : 'conservative'))
-                    }
-                    className="liquid-glass-pill cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-xs font-medium text-[#7B5CF0]"
-                  >
-                    {pacing === 'conservative' ? '90m Safe' : '45m Standard'}
-                  </button>
-                </div>
+                      <RedditIcon className="h-3.5 w-3.5 text-[#FF4500]" />
+                      <span>{redditConnected ? 'Reddit Synced' : 'Sync Reddit'}</span>
+                    </motion.button>
 
-                {error && <p className="mt-3 text-xs font-medium text-rose-600">{error}</p>}
-
-                <div className="mt-7 flex items-center gap-3">
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    type="button"
-                    onClick={() => setStep(2)}
-                    className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-5 py-3 text-xs font-medium text-[#5A5A66] hover:text-[#17171C]"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Back</span>
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.96 }}
-                    type="submit"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#17171C] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/15 hover:bg-black"
-                  >
-                    <span>Continue</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
-
-            {/* PAGE 4: Cardless Minimal How You Talk */}
-            {step === 4 && (
-              <motion.div
-                key="step-4"
-                initial={{ opacity: 0, y: 18, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -16, scale: 0.98 }}
-                transition={{ duration: 0.34, ease: APPLE_EASE }}
-                className="flex flex-col items-center text-center"
-              >
-                <h2 className="text-[32px] leading-[1.08] font-medium tracking-tight text-[#17171C] sm:text-[40px]">
-                  How do you{' '}
-                  <span className="font-serif font-normal text-[#7B5CF0] italic">talk?</span>
-                </h2>
-
-                <div className="mt-7 grid w-full grid-cols-3 gap-2">
-                  {TONE_OPTIONS.map((t) => {
-                    const active = tone === t.id;
-                    return (
-                      <motion.button
-                        key={t.id}
-                        type="button"
-                        whileTap={{ scale: 0.96 }}
-                        onClick={() => setTone(t.id)}
-                        className={`cursor-pointer rounded-full py-2.5 text-xs font-medium transition-all ${
-                          active
-                            ? 'bg-[#17171C] text-white shadow-md'
-                            : 'liquid-glass-pill text-[#5A5A66]'
-                        }`}
-                      >
-                        {t.title}
-                      </motion.button>
-                    );
-                  })}
-                </div>
-
-                {/* Floating Sample Quote */}
-                <div className="liquid-glass-card mt-4 w-full rounded-[24px] px-5 py-4 text-left">
-                  <AnimatePresence mode="wait">
-                    <motion.p
-                      key={tone}
-                      initial={{ opacity: 0, y: 4 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.18 }}
-                      className="text-[13px] leading-relaxed text-[#17171C]"
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
+                      type="button"
+                      onClick={() => setShowPasteBox((v) => !v)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-3 py-1.5 text-xs font-medium text-[#17171C]"
                     >
-                      &ldquo;{activeToneObj.sample}&rdquo;
-                    </motion.p>
-                  </AnimatePresence>
-                </div>
+                      <MessageSquare className="h-3.5 w-3.5 text-[#7B5CF0]" />
+                      <span>Paste X / LinkedIn</span>
+                    </motion.button>
 
-                {/* Optional Sources */}
-                <div className="mt-4 flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setRedditConnected((v) => !v)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
-                      redditConnected
-                        ? 'bg-emerald-600 text-white'
-                        : 'liquid-glass-pill text-[#17171C]'
-                    }`}
-                  >
-                    <RedditIcon
-                      className={`h-3.5 w-3.5 ${redditConnected ? 'text-white' : 'text-[#FF4500]'}`}
+                    <motion.label
+                      whileTap={{ scale: 0.96 }}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-3 py-1.5 text-xs font-medium text-[#17171C]"
+                    >
+                      <Upload className="h-3.5 w-3.5 text-[#7B5CF0]" />
+                      <span>{uploadedFileName || 'Upload .txt / tweets.js'}</span>
+                      <input
+                        type="file"
+                        accept=".txt,.js,.json,.csv,.zip"
+                        onChange={handleFileChange}
+                        className="hidden"
+                      />
+                    </motion.label>
+                  </div>
+
+                  {showPasteBox && (
+                    <motion.textarea
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      rows={2}
+                      value={pastedSamples}
+                      onChange={(e) => setPastedSamples(e.target.value)}
+                      placeholder="Paste 2–3 of your real X, LinkedIn, or Reddit replies..."
+                      className="w-full rounded-2xl border border-[#E8E6E1] bg-white px-3.5 py-2.5 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
                     />
-                    <span>{redditConnected ? 'Reddit Synced ✓' : 'Sync Reddit'}</span>
-                  </button>
+                  )}
 
-                  <button
-                    type="button"
-                    onClick={() => setShowPasteBox((v) => !v)}
-                    className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#17171C]"
-                  >
-                    <MessageSquare className="h-3.5 w-3.5 text-[#7B5CF0]" />
-                    <span>Paste posts</span>
-                  </button>
-
-                  <label className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-[#17171C]">
-                    <Upload className="h-3.5 w-3.5 text-[#7B5CF0]" />
-                    <span>{uploadedFileName || 'Upload .txt / tweets.js'}</span>
+                  {/* Initial Do / Don't Rule */}
+                  <div>
+                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#5A5A66]">
+                      <FileText className="h-3.5 w-3.5 text-[#7B5CF0]" />
+                      <span>Do / Don&apos;t rule (Optional)</span>
+                    </label>
                     <input
-                      type="file"
-                      accept=".txt,.js,.json,.csv,.zip"
-                      onChange={handleFileChange}
-                      className="hidden"
+                      type="text"
+                      value={styleRule}
+                      onChange={(e) => setStyleRule(e.target.value)}
+                      placeholder="e.g. Keep replies under 2 lines, no hype"
+                      className="w-full rounded-2xl border border-[#E8E6E1] bg-white/90 px-4 py-2.5 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
                     />
-                  </label>
+                  </div>
                 </div>
-
-                {showPasteBox && (
-                  <motion.textarea
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    rows={2}
-                    value={pastedSamples}
-                    onChange={(e) => setPastedSamples(e.target.value)}
-                    placeholder="Paste 2–3 real X, LinkedIn, or Reddit replies..."
-                    className="liquid-glass-card mt-3 w-full rounded-[20px] px-4 py-3 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
-                  />
-                )}
-
-                <div className="liquid-glass-pill mt-3 w-full rounded-full px-5 py-2.5">
-                  <input
-                    type="text"
-                    value={styleRule}
-                    onChange={(e) => setStyleRule(e.target.value)}
-                    placeholder="Optional rule (e.g. Never use emojis)"
-                    className="w-full bg-transparent text-center text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
-                  />
-                </div>
-
-                <div className="mt-7 flex items-center gap-3">
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    type="button"
-                    onClick={() => setStep(3)}
-                    className="liquid-glass-pill inline-flex cursor-pointer items-center gap-1.5 rounded-full px-5 py-3 text-xs font-medium text-[#5A5A66] hover:text-[#17171C]"
-                  >
-                    <ArrowLeft className="h-3.5 w-3.5" />
-                    <span>Back</span>
-                  </motion.button>
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.96 }}
-                    type="submit"
-                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#17171C] px-7 py-3 text-sm font-medium text-white shadow-lg shadow-black/15 hover:bg-black"
-                  >
-                    <span>Enter Dashboard</span>
-                    <Check className="h-4 w-4" />
-                  </motion.button>
-                </div>
-              </motion.div>
-            )}
+              )}
+            </motion.div>
           </AnimatePresence>
+
+          {error && (
+            <p className="mt-4 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700">
+              {error}
+            </p>
+          )}
+
+          {/* Footer Navigation */}
+          <div className="mt-7 flex items-center justify-between gap-3 border-t border-[#E8E6E1] pt-5">
+            {step > 1 ? (
+              <motion.button
+                whileTap={{ scale: 0.96 }}
+                type="button"
+                onClick={() => setStep((s) => (s === 3 ? 2 : 1))}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-4 py-2.5 text-xs font-medium text-[#5A5A66] hover:text-[#17171C]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Back</span>
+              </motion.button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-[11.5px] text-[#6B6B78]">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                Takes &lt;60s
+              </span>
+            )}
+
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              type="submit"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#17171C] px-6 py-2.5 text-xs font-medium text-white shadow-md shadow-black/10 transition-colors hover:bg-black"
+            >
+              <span>{step === 3 ? 'Enter Dashboard' : 'Continue'}</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </motion.button>
+          </div>
         </form>
-      </div>
+      </motion.div>
     </section>
   );
 }
