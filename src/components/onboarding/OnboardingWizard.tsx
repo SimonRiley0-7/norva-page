@@ -43,6 +43,7 @@ export interface OnboardingData {
 
 interface OnboardingWizardProps {
   userName: string;
+  initialStep?: 1 | 2 | 3 | 4;
   initialData?: Partial<OnboardingData>;
   onComplete: (data: OnboardingData) => void;
 }
@@ -103,10 +104,11 @@ const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function OnboardingWizard({
   userName,
+  initialStep = 1,
   initialData,
   onComplete,
 }: OnboardingWizardProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(initialStep);
 
   // Step 1: Only Product Name
   const [productName, setProductName] = useState(initialData?.productName || '');

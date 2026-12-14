@@ -37,6 +37,7 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
   // Workspace Onboarding Wizard state (UI-only persisted per user)
   const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingStep, setOnboardingStep] = useState<1 | 2 | 3 | 4>(1);
 
   const loadSessionAndProfile = useCallback(async () => {
     if (!supabase) {
@@ -223,6 +224,7 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
     return (
       <OnboardingWizard
         userName={profile.full_name || 'Founder'}
+        initialStep={onboardingStep}
         initialData={onboardingData ?? undefined}
         onComplete={handleOnboardingComplete}
       />
@@ -238,11 +240,15 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
         userName={profile.full_name || 'Founder'}
         userEmail={profile.email || user.email || ''}
         authProvider={providerLabel}
+        onboardingData={onboardingData}
         onEditName={() => {
           setNameInput(profile.full_name || '');
           setEditingName(true);
         }}
-        onReopenOnboarding={() => setShowOnboarding(true)}
+        onReopenOnboarding={(step = 1) => {
+          setOnboardingStep(step);
+          setShowOnboarding(true);
+        }}
         onSignOut={handleSignOut}
       />
 

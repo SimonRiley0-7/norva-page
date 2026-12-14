@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
+import type { OnboardingData } from "../onboarding/OnboardingWizard";
 
 export interface GlassyDashboardProps {
   workspaceName?: string;
@@ -48,8 +49,9 @@ export interface GlassyDashboardProps {
   userName?: string;
   userEmail?: string;
   authProvider?: string;
+  onboardingData?: OnboardingData | null;
   onEditName?: () => void;
-  onReopenOnboarding?: () => void;
+  onReopenOnboarding?: (step?: 1 | 2 | 3 | 4) => void;
   onSignOut?: () => void;
 }
 
@@ -1782,6 +1784,7 @@ export function GlassyDashboard({
   userName,
   userEmail,
   authProvider,
+  onboardingData,
   onEditName,
   onReopenOnboarding,
   onSignOut,
@@ -2059,7 +2062,10 @@ export function GlassyDashboard({
                 )}
                 {view === "operations" && <OperationsView work={work} inspect={inspect} />}
                 {view === "account" && (
-                  <div className="gd-analytics-grid" data-gd-enter>
+                  <div
+                    data-gd-enter
+                    style={{ maxWidth: 920, margin: "12px auto 0", display: "grid", gap: 14 }}
+                  >
                     <Panel
                       title="Profile"
                       action={<span className="gd-unit">{authProvider || "EMAIL"}</span>}
@@ -2101,28 +2107,60 @@ export function GlassyDashboard({
                     </Panel>
 
                     <Panel
-                      title="Workspace"
-                      action={<span className="gd-delta">Active</span>}
+                      title="Setup Wizard"
+                      action={<span className="gd-delta">Saved</span>}
                     >
-                      <div className="gd-streams" style={{ marginBottom: 14 }}>
-                        <div>
-                          <span>Product</span>
-                          <strong style={{ fontWeight: 500 }}>{workspaceName}</strong>
-                        </div>
-                        <div>
-                          <span>Pacing</span>
-                          <strong style={{ fontWeight: 500 }}>Safe (90m)</strong>
-                        </div>
+                      <div className="gd-quick-list" style={{ marginBottom: 14 }}>
+                        {[
+                          {
+                            step: 1 as const,
+                            label: "1. Product Name",
+                            value: onboardingData?.productName || workspaceName,
+                          },
+                          {
+                            step: 2 as const,
+                            label: "2. Details & Logo",
+                            value: onboardingData?.productUrl || onboardingData?.oneLiner || "Not set yet",
+                          },
+                          {
+                            step: 3 as const,
+                            label: "3. Goal & Apps",
+                            value: onboardingData
+                              ? `${onboardingData.goal === "custom" ? onboardingData.customGoal : onboardingData.goal} · ${onboardingData.platforms.join(", ")} · ${onboardingData.durationDays}d · ${onboardingData.pacing === "conservative" ? "90m" : "45m"}`
+                              : "Waitlist · Reddit, X · 14d · 90m",
+                          },
+                          {
+                            step: 4 as const,
+                            label: "4. How You Talk",
+                            value: onboardingData
+                              ? `${onboardingData.tone}${onboardingData.redditConnected ? " · Reddit synced" : ""}${onboardingData.styleRule ? ` · Rule: ${onboardingData.styleRule}` : ""}`
+                              : "Casual & Direct",
+                          },
+                        ].map((row) => (
+                          <button
+                            key={row.step}
+                            type="button"
+                            onClick={() => onReopenOnboarding?.(row.step)}
+                            style={{ justifyContent: "space-between" }}
+                          >
+                            <div>
+                              <strong style={{ fontWeight: 500 }}>{row.label}</strong>
+                              <small>{row.value}</small>
+                            </div>
+                            <ChevronRight aria-hidden="true" />
+                          </button>
+                        ))}
                       </div>
+
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {onReopenOnboarding && (
                           <button
                             type="button"
-                            className="gd-secondary"
-                            onClick={onReopenOnboarding}
+                            className="gd-primary"
+                            onClick={() => onReopenOnboarding(1)}
                           >
                             <Sparkles aria-hidden="true" />
-                            Setup Wizard
+                            Edit Setup
                           </button>
                         )}
                         <button
