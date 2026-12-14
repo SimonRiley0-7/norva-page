@@ -478,7 +478,7 @@ export function LiquidGlassSignIn({
                     type="button"
                     onClick={() => setShowPw((v) => !v)}
                     aria-label="Toggle password visibility"
-                    className="absolute right-3 cursor-pointer text-white/65 hover:text-white"
+                    className="absolute right-3 cursor-pointer text-[#5A5A66] hover:text-[#17171C]"
                   >
                     {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
