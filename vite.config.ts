@@ -1,10 +1,64 @@
 import path from 'node:path'
-import { defineConfig } from 'vite'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+function localApiPlugin(): Plugin {
+  return {
+    name: 'local-vercel-api',
+    configureServer(server) {
+      const env = loadEnv('development', process.cwd(), '')
+      for (const [k, v] of Object.entries(env)) {
+        if (process.env[k] === undefined) process.env[k] = v
+      }
+
+      server.middlewares.use(async (req, res, next) => {
+        const urlPath = req.url?.split('?')[0]
+        if (urlPath !== '/api/waitlist' && urlPath !== '/api/contact') {
+          return next()
+        }
+
+        const chunks: Buffer[] = []
+        req.on('data', (c: Buffer) => chunks.push(c))
+        req.on('end', async () => {
+          try {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const reqWithBody = req as IncomingMessage & { body?: unknown }
+            reqWithBody.body = raw ? JSON.parse(raw) : {}
+
+            const resWithHelpers = res as ServerResponse & {
+              status: (code: number) => typeof resWithHelpers
+              json: (payload: unknown) => void
+            }
+            resWithHelpers.status = (code: number) => {
+              res.statusCode = code
+              return resWithHelpers
+            }
+            resWithHelpers.json = (payload: unknown) => {
+              if (!res.getHeader('Content-Type')) {
+                res.setHeader('Content-Type', 'application/json')
+              }
+              res.end(JSON.stringify(payload))
+            }
+
+            const mod = await server.ssrLoadModule(
+              urlPath === '/api/waitlist' ? '/api/waitlist.ts' : '/api/contact.ts',
+            )
+            await mod.default(reqWithBody, resWithHelpers)
+          } catch (err) {
+            res.statusCode = 500
+            res.setHeader('Content-Type', 'application/json')
+            res.end(JSON.stringify({ error: String(err) }))
+          }
+        })
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), localApiPlugin()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
