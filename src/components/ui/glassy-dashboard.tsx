@@ -188,8 +188,8 @@ const dashboardStyles = `
   border-radius: 50%; background: var(--gd-pick); color: var(--gd-pick-ink);
   box-shadow: inset 0 0 0 1px var(--gd-gloss), 0 2px 7px rgb(var(--gd-dark-shadow) / 10%);
 }
-.gd-brand strong { display: block; font-size: 13px; letter-spacing: .04em; line-height: 1.1; font-weight: 800; }
-.gd-brand small { display: block; margin-block-start: 2px; font-size: 10.5px; color: var(--gd-muted); }
+.gd-brand strong { display: block; font-size: 13px; letter-spacing: .02em; line-height: 1.1; font-weight: 600; }
+.gd-brand small { display: block; margin-block-start: 2px; font-size: 10.5px; color: var(--gd-muted); font-weight: 400; }
 .gd-ask {
   position: relative;
   display: flex;
@@ -217,7 +217,7 @@ const dashboardStyles = `
 }
 .gd-prompt {
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
-  font-size: 12px; font-weight: 700;
+  font-size: 12px; font-weight: 500;
   animation: gd-prompt-in .74s steps(28, end) both;
 }
 @keyframes gd-prompt-in { from { clip-path: inset(0 100% 0 0); } }
@@ -236,12 +236,12 @@ const dashboardStyles = `
 .gd-user-pill {
   display: inline-flex; align-items: center; gap: 7px;
   min-block-size: 40px; border-radius: 999px; border: 1px solid var(--gd-line);
-  background: var(--gd-inner); padding: 3px 12px 3px 5px; font-size: 11.5px; font-weight: 700;
+  background: var(--gd-inner); padding: 3px 12px 3px 5px; font-size: 12px; font-weight: 500;
 }
 .gd-user-pill:hover { background: var(--gd-raised); }
 .gd-user-avatar {
   inline-size: 28px; block-size: 28px; border-radius: 50%; display: grid; place-items: center;
-  background: #7b5cf0; color: #fff; font-size: 11px; font-weight: 800;
+  background: #7b5cf0; color: #fff; font-size: 11px; font-weight: 600;
 }
 
 .gd-stage-wrap { position: relative; margin-block: 12px 0; }
@@ -286,7 +286,7 @@ const dashboardStyles = `
 }
 .gd-period button {
   min-block-size: 34px; min-inline-size: 56px; border: 0; border-radius: 999px; background: transparent;
-  padding: 0 11px; font-size: 11px; font-weight: 750; white-space: nowrap;
+  padding: 0 11px; font-size: 11.5px; font-weight: 500; white-space: nowrap;
 }
 .gd-period button[aria-pressed="true"] { background: var(--gd-primary); color: var(--gd-primary-ink); }
 .gd-period button[aria-pressed="false"]:hover { background: var(--gd-inner); }
@@ -294,7 +294,7 @@ const dashboardStyles = `
 .gd-primary, .gd-secondary {
   display: inline-flex; justify-content: center; align-items: center; gap: 7px;
   min-block-size: 38px; padding: 7px 13px;
-  font-size: 11.5px; font-weight: 760; line-height: 1.2; border-radius: 999px;
+  font-size: 12px; font-weight: 500; line-height: 1.2; border-radius: 999px;
   border: 1px solid transparent;
 }
 .gd-primary { background: var(--gd-primary); color: var(--gd-primary-ink); }
@@ -326,8 +326,8 @@ const dashboardStyles = `
   display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start;
   gap: 7px 12px; margin-block-end: 12px;
 }
-.gd-panel-head h2 { font-size: 14px; font-weight: 780; letter-spacing: -.02em; }
-.gd-panel-head p { font-size: 11px; color: var(--gd-muted); margin-block-start: 3px; }
+.gd-panel-head h2 { font-size: 14px; font-weight: 500; letter-spacing: -.015em; }
+.gd-panel-head p { font-size: 11.5px; color: var(--gd-muted); margin-block-start: 2px; font-weight: 400; }
 .gd-metric { display: flex; flex-direction: column; justify-content: space-between; min-block-size: 112px; padding: 12px 13px; }
 .gd-metric[data-tone="teal"] {
   --gd-coral: #e9ddff;
@@ -338,7 +338,7 @@ const dashboardStyles = `
   background: radial-gradient(ellipse at 5% -20%, #9b82f6, transparent 68%), linear-gradient(145deg, #7b5cf0, #4c35a8);
   box-shadow: inset 0 1px 2px rgb(255 255 255 / 35%), 0 8px 20px rgb(123 92 240 / 24%);
 }
-.gd-metric-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-inline-size: 0; font-size: 11px; font-weight: 720; }
+.gd-metric-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; min-inline-size: 0; font-size: 11.5px; font-weight: 500; }
 .gd-metric-icon, .gd-list-icon {
   display: grid; place-items: center; flex: none; color: inherit;
   inline-size: 28px; block-size: 28px; border-radius: 10px;
@@ -346,11 +346,11 @@ const dashboardStyles = `
 }
 .gd-metric-icon svg, .gd-list-icon svg { width: 14px; height: 14px; }
 .gd-metric[data-tone="teal"] .gd-metric-icon { background: rgb(255 255 255 / 18%); }
-.gd-metric-value { display: block; font-size: clamp(22px, 2.3vw, 34px); line-height: 1.05; margin-block: 3px 7px; letter-spacing: -.045em; font-weight: 800; }
-.gd-summary .gd-metric-value { font-size: clamp(20px, 2vw, 30px); }
-.gd-metric-caption, .gd-balance-change { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--gd-muted); font-size: 10px; font-weight: 660; }
+.gd-metric-value { display: block; font-size: clamp(22px, 2.3vw, 32px); line-height: 1.05; margin-block: 3px 7px; letter-spacing: -.03em; font-weight: 500; }
+.gd-summary .gd-metric-value { font-size: clamp(20px, 2vw, 28px); }
+.gd-metric-caption, .gd-balance-change { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; color: var(--gd-muted); font-size: 10.5px; font-weight: 400; }
 .gd-delta {
-  display: inline-flex; align-items: center; gap: 2px; color: var(--gd-teal); font-weight: 800;
+  display: inline-flex; align-items: center; gap: 2px; color: var(--gd-teal); font-weight: 600;
   border-radius: 6px; padding: 2px 5px;
   background: color-mix(in srgb, var(--gd-teal) 12%, transparent);
 }
@@ -358,17 +358,17 @@ const dashboardStyles = `
 .gd-delta svg { width: 11px; height: 11px; stroke-width: 2.4; }
 
 .gd-balance .gd-panel-head { align-items: center; margin-block-end: 9px; }
-.gd-unit { border-radius: 999px; padding: 3px 8px; background: color-mix(in srgb, #7b5cf0 14%, var(--gd-raised)); color: #7b5cf0; font-size: 10px; font-weight: 800; }
+.gd-unit { border-radius: 999px; padding: 3px 8px; background: color-mix(in srgb, #7b5cf0 14%, var(--gd-raised)); color: #7b5cf0; font-size: 10px; font-weight: 600; }
 .gd-app[data-theme="dark"] .gd-unit { color: #c4b0fa; }
-.gd-balance-number { font-size: clamp(28px, 3.6vw, 52px); font-weight: 800; letter-spacing: -.06em; line-height: 1.02; }
+.gd-balance-number { font-size: clamp(32px, 3.6vw, 52px); font-weight: 400; font-family: 'Instrument Serif', Georgia, serif !important; letter-spacing: -.02em; line-height: 1; }
 .gd-balance-change { margin-block-start: 7px; }
 .gd-balance-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-block: 13px 12px; }
 .gd-streams { display: flex; border-radius: 12px; background: var(--gd-inner); padding: 8px 2px; }
 .gd-streams div { flex: 1; min-inline-size: 0; padding: 0 7px; }
 .gd-streams div + div { border-inline-start: 1px solid var(--gd-line); }
 .gd-streams span, .gd-streams strong { display: block; }
-.gd-streams span { font-size: 9.5px; color: var(--gd-muted); }
-.gd-streams strong { font-size: 11px; font-weight: 800; margin-block-start: 4px; }
+.gd-streams span { font-size: 10px; color: var(--gd-muted); }
+.gd-streams strong { font-size: 12px; font-weight: 600; margin-block-start: 4px; }
 .gd-capacity .gd-panel-head, .gd-approvals .gd-panel-head { margin-block-end: 10px; }
 .gd-capacity-track, .gd-mix-track { display: block; height: 7px; border-radius: 999px; overflow: hidden; background: var(--gd-track); }
 .gd-capacity-track .gd-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--gd-coral); transform-origin: left center; }
@@ -398,11 +398,11 @@ const dashboardStyles = `
 .gd-table-scroll { max-inline-size: 100%; overflow: auto; scrollbar-width: thin; }
 .gd-table-scroll table { inline-size: 100%; border-spacing: 0; text-align: start; }
 .gd-table-scroll th, .gd-table-scroll td { padding: 9px 10px; text-align: start; }
-.gd-table-scroll th { background: var(--gd-inner); font-size: 10px; color: var(--gd-muted); font-weight: 800; }
+.gd-table-scroll th { background: var(--gd-inner); font-size: 10.5px; color: var(--gd-muted); font-weight: 500; }
 .gd-table-scroll th:first-child { border-radius: 8px 0 0 8px; }
 .gd-table-scroll th:last-child { border-radius: 0 8px 8px 0; }
-.gd-table-scroll td { white-space: nowrap; font-size: 11px; }
-.gd-table-scroll td:first-child { font-weight: 720; }
+.gd-table-scroll td { white-space: nowrap; font-size: 11.5px; font-weight: 400; }
+.gd-table-scroll td:first-child { font-weight: 500; }
 .gd-table-scroll tr + tr td { border-top: 1px solid var(--gd-line); }
 .gd-status {
   --gd-status-color: var(--gd-graph-ink);
@@ -500,8 +500,8 @@ const dashboardStyles = `
 .gd-dock-bottom { left: 50%; bottom: -24px; translate: -50% 0; }
 .gd-dock a {
   z-index: 1; position: relative; display: flex; gap: 6px; justify-content: center; align-items: center;
-  min-inline-size: 44px; min-block-size: 44px; padding: 0 13px; border-radius: 999px;
-  font-size: 11px; font-weight: 780; white-space: nowrap;
+  min-inline-size: 44px; min-block-size: 42px; padding: 0 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 500; white-space: nowrap;
 }
 .gd-dock-side a { padding: 0; }
 .gd-dock a svg { width: 16px; height: 16px; stroke-width: 1.9; }
@@ -1575,23 +1575,23 @@ const views = [
     label: "Command Center",
     short: "Command",
     icon: LayoutDashboard,
-    description: "Waitlist signups, app downloads, and replies waiting for approval.",
+    description: "",
     prompt: "Show me what needs attention.",
   },
   {
     id: "trends",
-    label: "Trends",
+    label: "Growth Trends",
     short: "Trends",
     icon: TrendingUp,
-    description: "Track waitlist signups and app downloads over time.",
-    prompt: "How are signups trending this week?",
+    description: "",
+    prompt: "How are signups trending?",
   },
   {
     id: "metrics",
-    label: "Metrics",
+    label: "Platform Metrics",
     short: "Metrics",
     icon: BarChart3,
-    description: "Compare conversions across Reddit, X, and LinkedIn.",
+    description: "",
     prompt: "Show me conversions by platform.",
   },
   {
@@ -1599,8 +1599,8 @@ const views = [
     label: "Approval Queue",
     short: "Queue",
     icon: BriefcaseBusiness,
-    description: "Review drafted replies, 90m schedules, and follow-up questions.",
-    prompt: "Which replies are waiting for review?",
+    description: "",
+    prompt: "Which replies are waiting?",
   },
 ] as const;
 
@@ -1986,7 +1986,6 @@ export function GlassyDashboard({
       <style>{dashboardStyles}</style>
       <div className="gd-surround">
         <div className="gd-stage-wrap">
-          <Dock active={active} side select={selectView} />
           <main className="gd-stage">
             <div className="gd-stage-scroll" ref={scrollArea}>
               <header className="gd-view-head">
@@ -1997,7 +1996,7 @@ export function GlassyDashboard({
                       <span className="gd-serif">{current.label.split(" ").slice(-1)[0]}</span>
                     )}
                   </h1>
-                  <p>{current.description}</p>
+                  {current.description && <p>{current.description}</p>}
                 </div>
                 <div className="gd-view-actions">
                   {view !== "operations" && (
