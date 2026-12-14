@@ -460,38 +460,39 @@ const dashboardStyles = `
 .gd-device-segment { stroke: var(--gd-series); transition: opacity .2s ease; }
 .gd-device-segment[data-muted="true"] { opacity: .29; }
 .gd-device-total { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; }
-.gd-device-total strong { font-size: 23px; line-height: 1.05; letter-spacing: -.05em; font-weight: 840; }
-.gd-device-total > span { font-size: 10px; margin-top: 5px; color: var(--gd-muted); }
+.gd-device-total strong { font-size: 24px; line-height: 1.05; letter-spacing: -.02em; font-weight: 500; }
+.gd-device-total > span { font-size: 10.5px; margin-top: 5px; color: var(--gd-muted); }
 .gd-device-list { display: grid; gap: 2px; }
 .gd-device-list button {
   display: grid; grid-template-columns: 66px minmax(0, 1fr) 34px; gap: 7px; align-items: center;
   min-block-size: 32px; text-align: start; background: transparent; border: 0; border-radius: 8px; padding: 3px 6px;
 }
 .gd-device-list button:is(:hover, [aria-pressed="true"]) { background: var(--gd-inner); }
-.gd-device-list button strong { text-align: end; font-weight: 800; font-size: 11px; }
+.gd-device-list button strong { text-align: end; font-weight: 500; font-size: 11.5px; }
 .gd-mix-track { height: 4px; }
 .gd-mix-track .gd-fill { display: block; block-size: 100%; border-radius: inherit; background: var(--gd-series); transform-origin: left center; }
 
-.gd-lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.gd-lanes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
 .gd-lanes[data-filtered="true"] { grid-template-columns: minmax(0, 1fr); }
-.gd-lane { min-inline-size: 0; border: 1px solid var(--gd-line); background: var(--gd-inner); padding: 7px; border-radius: 14px; }
-.gd-lane header { display: flex; align-items: center; gap: 5px; padding: 3px 4px 8px; }
-.gd-lane header i { display: inline-grid; place-items: center; border-radius: 7px; width: 23px; height: 23px; color: var(--gd-series); background: color-mix(in srgb, var(--gd-series) 13%, transparent); }
+.gd-lane { min-inline-size: 0; border: 1px solid var(--gd-line); background: var(--gd-inner); padding: 10px; border-radius: 18px; }
+.gd-lane header { display: flex; align-items: center; gap: 7px; padding: 2px 4px 10px; }
+.gd-lane header i { display: inline-grid; place-items: center; border-radius: 8px; width: 25px; height: 25px; color: var(--gd-series); background: color-mix(in srgb, var(--gd-series) 13%, transparent); }
 .gd-lane header svg { width: 13px; height: 13px; }
-.gd-lane header h3 { min-inline-size: 0; font-size: 11px; font-weight: 820; }
-.gd-lane header span { margin-inline-start: auto; color: var(--gd-muted); font-size: 10px; }
+.gd-lane header h3 { min-inline-size: 0; font-size: 12.5px; font-weight: 500; }
+.gd-lane header span { margin-inline-start: auto; color: var(--gd-muted); font-size: 11px; font-weight: 500; }
 .gd-work-item {
-  display: grid; gap: 5px; width: 100%; text-align: start; border-radius: 11px; padding: 9px;
+  display: grid; gap: 7px; width: 100%; text-align: start; border-radius: 14px; padding: 12px;
   border: 1px solid var(--gd-rim); background: var(--gd-card);
   box-shadow: inset 0 1px 0 var(--gd-gloss);
+  transition: transform .18s ease, background .18s ease;
 }
-.gd-work-item + .gd-work-item { margin-top: 6px; }
-.gd-work-item:hover { background: var(--gd-raised); }
+.gd-work-item + .gd-work-item { margin-top: 8px; }
+.gd-work-item:hover { background: var(--gd-raised); transform: translateY(-1px); }
 .gd-work-titlerow, .gd-work-meta { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
-.gd-work-titlerow strong { font-size: 11.5px; font-weight: 800; }
-.gd-work-titlerow svg { width: 14px; height: 14px; }
-.gd-work-detail { font-size: 10.5px; line-height: 1.42; color: var(--gd-muted); }
-.gd-work-meta { font-size: 9.5px; font-weight: 740; margin-top: 2px; color: var(--gd-muted); }
+.gd-work-titlerow strong { font-size: 12.5px; font-weight: 500; line-height: 1.3; }
+.gd-work-titlerow svg { width: 14px; height: 14px; color: var(--gd-muted); }
+.gd-work-detail { font-size: 11.5px; line-height: 1.48; color: var(--gd-muted); font-weight: 400; }
+.gd-work-meta { font-size: 10.5px; font-weight: 500; margin-top: 2px; color: var(--gd-muted); }
 
 .gd-dock {
   position: absolute; z-index: 3;
@@ -1456,10 +1457,10 @@ function OperationsView({
   return (
     <div className="gd-analytics">
       <div className="gd-metric-grid">
-        <Metric title="Conversions" icon={<Sparkles />} value={41} detail="" tone="teal" />
-        <Metric title="Active threads" icon={<Zap />} value={work.length} detail="" />
-        <Metric title="Needs approval" icon={<ListChecks />} value={review} detail="" />
-        <Metric title="Platforms" icon={<ShieldCheck />} value={tools} detail="" />
+        <Metric title="Conversions" icon={<Sparkles />} value={41} change="+14.2%" detail="last 7 days" tone="teal" />
+        <Metric title="Active threads" icon={<Zap />} value={work.length} detail="across 4 lanes" />
+        <Metric title="Needs approval" icon={<ListChecks />} value={review} detail="ready to review" />
+        <Metric title="Platforms" icon={<ShieldCheck />} value={tools} detail="Reddit · X · LinkedIn" />
       </div>
       <Panel
         title="Approval queue"
