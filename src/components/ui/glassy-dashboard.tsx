@@ -550,8 +550,8 @@ const dashboardStyles = `
 .gd-work-dialog-description { margin: 12px 0; font-size: 12.5px; line-height: 1.5; }
 .gd-work-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 14px; }
 .gd-work-facts div { border: 1px solid var(--gd-line); border-radius: 9px; padding: 8px; }
-.gd-work-facts dt { font-size: 10.5px; color: var(--gd-muted); }
-.gd-work-facts dd { margin: 4px 0 0; font-weight: 780; font-size: 11.5px; }
+.gd-work-facts dt { font-size: 11px; color: var(--gd-muted); font-weight: 400; }
+.gd-work-facts dd { margin: 4px 0 0; font-weight: 500; font-size: 12.5px; }
 
 @media (max-width: 1060px) {
   .gd-surround { inline-size: calc(100% - 74px); }
@@ -2060,21 +2060,22 @@ export function GlassyDashboard({
                 {view === "operations" && <OperationsView work={work} inspect={inspect} />}
                 {view === "account" && (
                   <div className="gd-analytics-grid" data-gd-enter>
-                    <Panel title="Profile" className="gd-panel">
-                      <dl className="gd-work-facts" style={{ gridTemplateColumns: "1fr" }}>
+                    <Panel
+                      title="Profile"
+                      action={<span className="gd-unit">{authProvider || "EMAIL"}</span>}
+                    >
+                      <div className="gd-streams" style={{ marginBottom: 14 }}>
                         <div>
-                          <dt>Name</dt>
-                          <dd>{userName || "Founder"}</dd>
+                          <span>Name</span>
+                          <strong style={{ fontWeight: 500 }}>{userName || "Founder"}</strong>
                         </div>
                         <div>
-                          <dt>Email</dt>
-                          <dd>{userEmail || "—"}</dd>
+                          <span>Email</span>
+                          <strong style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {userEmail || "—"}
+                          </strong>
                         </div>
-                        <div>
-                          <dt>Auth Provider</dt>
-                          <dd>{authProvider || "EMAIL"}</dd>
-                        </div>
-                      </dl>
+                      </div>
                       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                         {onEditName && (
                           <button
@@ -2099,37 +2100,38 @@ export function GlassyDashboard({
                       </div>
                     </Panel>
 
-                    <Panel title="Workspace Setup" className="gd-panel">
-                      <div style={{ display: "grid", gap: 12 }}>
-                        <div className="gd-streams" style={{ flexDirection: "column", gap: 8, padding: 12 }}>
-                          <div style={{ border: 0, padding: 0 }}>
-                            <span>Active Workspace</span>
-                            <strong>{workspaceName}</strong>
-                          </div>
-                          <div style={{ border: 0, padding: 0 }}>
-                            <span>Reply Pacing</span>
-                            <strong>Safe Pace (90m)</strong>
-                          </div>
+                    <Panel
+                      title="Workspace"
+                      action={<span className="gd-delta">Active</span>}
+                    >
+                      <div className="gd-streams" style={{ marginBottom: 14 }}>
+                        <div>
+                          <span>Product</span>
+                          <strong style={{ fontWeight: 500 }}>{workspaceName}</strong>
                         </div>
-                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                          {onReopenOnboarding && (
-                            <button
-                              type="button"
-                              className="gd-secondary"
-                              onClick={onReopenOnboarding}
-                            >
-                              <Sparkles aria-hidden="true" />
-                              Setup Wizard
-                            </button>
-                          )}
+                        <div>
+                          <span>Pacing</span>
+                          <strong style={{ fontWeight: 500 }}>Safe (90m)</strong>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        {onReopenOnboarding && (
                           <button
                             type="button"
                             className="gd-secondary"
-                            onClick={() => selectView("command")}
+                            onClick={onReopenOnboarding}
                           >
-                            Back to Command Center
+                            <Sparkles aria-hidden="true" />
+                            Setup Wizard
                           </button>
-                        </div>
+                        )}
+                        <button
+                          type="button"
+                          className="gd-secondary"
+                          onClick={() => selectView("command")}
+                        >
+                          Command Center
+                        </button>
                       </div>
                     </Panel>
                   </div>
