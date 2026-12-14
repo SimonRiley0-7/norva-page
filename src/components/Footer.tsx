@@ -21,11 +21,10 @@ export function Footer({ onNavigate }: FooterProps) {
             <span className="text-[15px] font-semibold tracking-tight text-[#17171C]">Norva</span>
           </a>
           <p className="mt-1.5 text-xs text-[#8E8E98]">
-            Authentic customer discovery, human Q&amp;A engagement, and real waitlist &amp; app
-            download tracking.
+            From conversation to customers. Built for early-stage founders.
           </p>
           <p className="mt-2 text-[11.5px] text-[#8E8E98]">
-            © 2026 Norva (meetnorva.com) ·{' '}
+            © 2026 Norva ·{' '}
             <a href="mailto:hello@meetnorva.com" className="text-[#5A5A66] hover:text-[#17171C]">
               hello@meetnorva.com
             </a>
