@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Globe, Loader2, Sparkles } from 'lucide-react';
 import { BorderBeam } from './BorderBeam';
 
 export function ClosingCTA() {
@@ -10,7 +10,6 @@ export function ClosingCTA() {
   const [errorMsg, setErrorMsg] = useState('');
   const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
 
-  // Post-signup qualification state
   const [productUrl, setProductUrl] = useState('');
   const [goal, setGoal] = useState<'waitlist' | 'downloads'>('waitlist');
   const [savingDetails, setSavingDetails] = useState(false);
@@ -119,79 +118,99 @@ export function ClosingCTA() {
             founder cohorts.
           </p>
 
-          <div className="mx-auto mt-8 max-w-[500px]">
+          <div className="mx-auto mt-8 max-w-[520px]">
             <AnimatePresence mode="wait">
               {submitted ? (
                 <motion.div
                   key="success"
-                  initial={{ opacity: 0, scale: 0.96 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-5 text-left"
+                  initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                  className="rounded-[26px] border border-black/[0.07] bg-white/90 p-5 text-left shadow-[0_18px_45px_-14px_rgba(23,23,28,0.12)] backdrop-blur-xl sm:p-6"
                 >
-                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-                    <span>You&apos;re on the Norva Beta list!</span>
+                  {/* Clean Confirmation Header */}
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/12 text-emerald-600">
+                      <CheckCircle2 className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[15px] font-semibold text-[#17171C]">
+                        You&apos;re on the Norva Beta list
+                      </div>
+                      <p className="mt-0.5 text-[13px] text-[#5A5A66]">
+                        We&apos;ll send your invite to{' '}
+                        <span className="font-medium text-[#17171C]">{email}</span>.
+                      </p>
+                    </div>
                   </div>
-                  <p className="mt-1 text-xs text-emerald-800/85">
-                    We&apos;ll reach out to <strong>{email}</strong> when your spot opens.
-                  </p>
 
+                  {/* Optional Post-Signup Qualification */}
                   {detailsSaved ? (
-                    <div className="mt-4 rounded-xl bg-white/80 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
-                      Saved — we&apos;ll prioritize your invite!
+                    <div className="mt-5 flex items-center gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3 text-[13px] font-medium text-emerald-800">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                      <span>Saved — we&apos;ll prioritize your invite!</span>
                     </div>
                   ) : (
-                    <form onSubmit={handleSaveDetails} className="mt-4 space-y-3 border-t border-emerald-500/15 pt-4">
+                    <form
+                      onSubmit={handleSaveDetails}
+                      className="mt-5 space-y-4 border-t border-black/[0.06] pt-4"
+                    >
                       <div>
-                        <label className="mb-1 block text-[11.5px] font-semibold text-[#17171C]">
-                          Startup / Product URL (optional)
+                        <label className="mb-1.5 block text-[12px] font-medium text-[#5A5A66]">
+                          Startup / Product URL <span className="text-[#8E8E98]">(optional)</span>
                         </label>
-                        <input
-                          type="url"
-                          value={productUrl}
-                          onChange={(e) => setProductUrl(e.target.value)}
-                          placeholder="https://yourproduct.com"
-                          className="w-full rounded-xl border border-black/[0.08] bg-white/90 px-3 py-2 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="mb-1.5 block text-[11.5px] font-semibold text-[#17171C]">
-                          Primary Goal
-                        </label>
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setGoal('waitlist')}
-                            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                              goal === 'waitlist'
-                                ? 'bg-[#17171C] text-white'
-                                : 'border border-black/10 bg-white/80 text-[#5A5A66]'
-                            }`}
-                          >
-                            Waitlist Signups
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setGoal('downloads')}
-                            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
-                              goal === 'downloads'
-                                ? 'bg-[#17171C] text-white'
-                                : 'border border-black/10 bg-white/80 text-[#5A5A66]'
-                            }`}
-                          >
-                            App Downloads
-                          </button>
+                        <div className="flex items-center gap-2 rounded-xl border border-black/[0.08] bg-[#FAF9F7] px-3.5 py-2.5 focus-within:border-[#7B5CF0] focus-within:bg-white">
+                          <Globe className="h-4 w-4 shrink-0 text-[#8E8E98]" />
+                          <input
+                            type="url"
+                            value={productUrl}
+                            onChange={(e) => setProductUrl(e.target.value)}
+                            placeholder="https://yourproduct.com"
+                            className="w-full bg-transparent text-[13.5px] text-[#17171C] placeholder:text-[#8E8E98] focus:outline-none"
+                          />
                         </div>
                       </div>
 
-                      <button
-                        type="submit"
-                        disabled={savingDetails}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#7B5CF0] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#6A4AE0] disabled:opacity-60"
-                      >
-                        {savingDetails ? 'Saving...' : 'Save Details'}
-                      </button>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                          <label className="mb-1.5 block text-[12px] font-medium text-[#5A5A66]">
+                            Primary Goal
+                          </label>
+                          <div className="inline-flex rounded-full border border-black/[0.07] bg-[#FAF9F7] p-1">
+                            <button
+                              type="button"
+                              onClick={() => setGoal('waitlist')}
+                              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
+                                goal === 'waitlist'
+                                  ? 'bg-white text-[#17171C] shadow-xs'
+                                  : 'text-[#5A5A66] hover:text-[#17171C]'
+                              }`}
+                            >
+                              Waitlist Signups
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setGoal('downloads')}
+                              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
+                                goal === 'downloads'
+                                  ? 'bg-white text-[#17171C] shadow-xs'
+                                  : 'text-[#5A5A66] hover:text-[#17171C]'
+                              }`}
+                            >
+                              App Downloads
+                            </button>
+                          </div>
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={savingDetails}
+                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#17171C] px-5 py-2.5 text-[13px] font-medium text-white transition-all hover:bg-black disabled:opacity-60 sm:w-auto"
+                        >
+                          <span>{savingDetails ? 'Saving...' : 'Save Details'}</span>
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </form>
                   )}
                 </motion.div>
