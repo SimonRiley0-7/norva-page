@@ -13,13 +13,9 @@ import {
 import { Eye, EyeOff } from "lucide-react";
 import "./liquid-glass-sign-in-utils/liquid-glass-sign-in.css";
 
-type Mode = "signup" | "signin";
-
 type Props = {
   product?: string;
   onSubmit?: (v: {
-    mode: Mode;
-    fullName?: string;
     email: string;
     password: string;
   }) => Promise<{ confirmationRequired?: boolean } | void>;
@@ -88,15 +84,9 @@ export function LiquidGlassSignIn({
 }: Props) {
   const uid = useId().replace(/:/g, "");
   const panel = useRef<HTMLDivElement>(null);
-  const track = useRef<HTMLDivElement>(null);
-  const drop = useRef<HTMLSpanElement>(null);
-  const opts = useRef<(HTMLButtonElement | null)[]>([]);
-  const spring = useRef({ x: 0, w: 0, vx: 0, tx: 0, tw: 0, raf: 0 });
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [refract, setRefract] = useState(false);
 
-  const [mode, setMode] = useState<Mode>("signup");
-  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -104,14 +94,10 @@ export function LiquidGlassSignIn({
   const [phase, setPhase] = useState<"idle" | "busy" | "done">("idle");
   const [confirmEmailMode, setConfirmEmailMode] = useState(false);
   const [error, setError] = useState<{
-    field: "name" | "email" | "pw" | "form";
+    field: "email" | "pw" | "form";
     text: string;
   } | null>(null);
   const [squish, setSquish] = useState(0);
-
-  const reduced = () =>
-    motion === "reduced" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
     const chromium =
@@ -129,74 +115,6 @@ export function LiquidGlassSignIn({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-
-  const paint = () => {
-    const s = spring.current;
-    const el = drop.current;
-    if (!el) return;
-    const v = Math.abs(s.vx);
-    el.style.width = `${s.w}px`;
-    el.style.transform = `translateX(${s.x}px) scale(${(1 + Math.min(0.22, v / 2600)).toFixed(3)}, ${(1 - Math.min(0.12, v / 4200)).toFixed(3)})`;
-  };
-
-  const aim = (i: number, jump = false) => {
-    const b = opts.current[i];
-    const s = spring.current;
-    if (!b) return;
-    s.tx = b.offsetLeft;
-    s.tw = b.offsetWidth;
-    if (jump || reduced()) {
-      s.x = s.tx;
-      s.w = s.tw;
-      s.vx = 0;
-      paint();
-      return;
-    }
-    if (s.raf) return;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const dt = Math.min(0.032, (now - last) / 1000);
-      last = now;
-      s.vx += (-(s.x - s.tx) * 480 - s.vx * 28) * dt;
-      s.x += s.vx * dt;
-      s.w += (s.tw - s.w) * Math.min(1, dt * 14);
-      paint();
-      if (Math.abs(s.x - s.tx) < 0.2 && Math.abs(s.vx) < 2) {
-        s.x = s.tx;
-        s.w = s.tw;
-        s.vx = 0;
-        paint();
-        s.raf = 0;
-        return;
-      }
-      s.raf = requestAnimationFrame(tick);
-    };
-    s.raf = requestAnimationFrame(tick);
-  };
-
-  useLayoutEffect(() => {
-    const t = track.current;
-    if (!t) return;
-    const m = () => aim(mode === "signup" ? 0 : 1, true);
-    m();
-    const ro = new ResizeObserver(m);
-    ro.observe(t);
-    return () => ro.disconnect();
-  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(
-    () => () => {
-      cancelAnimationFrame(spring.current.raf);
-      spring.current.raf = 0;
-    },
-    [],
-  );
-
-  const pick = (m: Mode) => {
-    setMode(m);
-    setError(null);
-    aim(m === "signup" ? 0 : 1);
-  };
 
   const light = (e: PointerEvent<HTMLDivElement>) => {
     const el = panel.current;
@@ -223,9 +141,6 @@ export function LiquidGlassSignIn({
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (mode === "signup" && !fullName.trim()) {
-      return setError({ field: "name", text: "Please enter your name." });
-    }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return setError({
         field: "email",
@@ -242,12 +157,7 @@ export function LiquidGlassSignIn({
     setError(null);
     setPhase("busy");
     try {
-      const result = await onSubmit?.({
-        mode,
-        fullName: mode === "signup" ? fullName.trim() : undefined,
-        email: email.trim(),
-        password: pw,
-      });
+      const result = await onSubmit?.({ email: email.trim(), password: pw });
       setConfirmEmailMode(Boolean(result?.confirmationRequired));
       setSquish((s) => s + 1);
       setPhase("done");
@@ -261,14 +171,7 @@ export function LiquidGlassSignIn({
   };
 
   const lens = refract && box.w > 0;
-  const label =
-    phase === "busy"
-      ? mode === "signup"
-        ? "Creating account…"
-        : "Signing in…"
-      : mode === "signup"
-        ? "Create account"
-        : "Sign in";
+  const label = phase === "busy" ? "Continuing…" : "Continue";
 
   return (
     <section className={`lgs ${className}`} data-motion={motion}>
@@ -346,7 +249,7 @@ export function LiquidGlassSignIn({
                 </>
               ) : (
                 <>
-                  Signed in as <strong>{email}</strong>. Opening your dashboard…
+                  Signed in as <strong>{email}</strong>. Opening your workspace…
                 </>
               )}
             </p>
@@ -367,14 +270,8 @@ export function LiquidGlassSignIn({
               <img src="/logo.png" alt="Norva" className="h-6 w-6 rounded-md object-contain" />
               {product}
             </p>
-            <h2 className="lgs__title">
-              {mode === "signup" ? "Get started" : "Sign in"}
-            </h2>
-            <p className="lgs__sub">
-              {mode === "signup"
-                ? "Create your account with Google, GitHub, or email."
-                : "Welcome back. Pick up where you left off."}
-            </p>
+            <h2 className="lgs__title">Sign in</h2>
+            <p className="lgs__sub">Continue with Google, GitHub, or email.</p>
 
             {/* Google & GitHub OAuth */}
             <div className="lgs__oauth">
@@ -402,51 +299,7 @@ export function LiquidGlassSignIn({
               <span>OR WITH EMAIL</span>
             </div>
 
-            {/* Spring-Sliding Glass Drop: Create Account | Sign In (No Magic Link) */}
-            <div
-              ref={track}
-              className="lgs__modes"
-              role="radiogroup"
-              aria-label="Account mode"
-            >
-              <span ref={drop} className="lgs__drop" aria-hidden="true" />
-              {(["signup", "signin"] as const).map((m, i) => (
-                <button
-                  key={m}
-                  ref={(el) => void (opts.current[i] = el)}
-                  type="button"
-                  role="radio"
-                  aria-checked={mode === m}
-                  tabIndex={mode === m ? 0 : -1}
-                  className="lgs__mode"
-                  onClick={() => pick(m)}
-                >
-                  {m === "signup" ? "Create account" : "Sign in"}
-                </button>
-              ))}
-            </div>
-
             <form className="lgs__form" onSubmit={submit} noValidate>
-              {/* Name field expands smoothly when Create account is selected */}
-              <div className="lgs__more" data-open={mode === "signup" || undefined}>
-                <div>
-                  <label className="lgs__field">
-                    <span className="lgs__label">Your Name</span>
-                    <input
-                      className="lgs__input"
-                      type="text"
-                      autoComplete="name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      aria-invalid={error?.field === "name" || undefined}
-                      placeholder="Shivam Wadatkar"
-                      tabIndex={mode === "signup" ? 0 : -1}
-                      disabled={mode !== "signup"}
-                    />
-                  </label>
-                </div>
-              </div>
-
               <label className="lgs__field">
                 <span className="lgs__label">Email</span>
                 <input
@@ -467,7 +320,7 @@ export function LiquidGlassSignIn({
                   <input
                     className="lgs__input pr-10"
                     type={showPw ? "text" : "password"}
-                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    autoComplete="current-password"
                     value={pw}
                     onChange={(e) => setPw(e.target.value)}
                     aria-invalid={error?.field === "pw" || undefined}

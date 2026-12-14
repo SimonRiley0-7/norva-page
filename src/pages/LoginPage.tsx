@@ -24,13 +24,9 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
   };
 
   const handleSubmit = async ({
-    mode,
-    fullName,
     email,
     password,
   }: {
-    mode: 'signup' | 'signin';
-    fullName?: string;
     email: string;
     password: string;
   }) => {
@@ -38,27 +34,45 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
       throw new Error('Supabase is not configured yet.');
     }
 
-    if (mode === 'signup') {
-      const { data, error } = await supabase.auth.signUp({
+    // 1. Try signing in first
+    const signInRes = await supabase.auth.signInWithPassword({ email, password });
+    if (!signInRes.error) {
+      setTimeout(onSuccess, 550);
+      return { confirmationRequired: false };
+    }
+
+    // 2. If invalid credentials, check if this is a brand-new user and create their account
+    const msg = signInRes.error.message.toLowerCase();
+    if (msg.includes('invalid login credentials')) {
+      const signUpRes = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { full_name: fullName || '' },
           emailRedirectTo: `${window.location.origin}/app`,
         },
       });
-      if (error) throw new Error(error.message);
-      if (data.session) {
+
+      if (signUpRes.error) {
+        if (signUpRes.error.message.toLowerCase().includes('already registered')) {
+          throw new Error('Incorrect password for this email.');
+        }
+        throw new Error(signUpRes.error.message);
+      }
+
+      // When email confirmation is enabled and user already exists, Supabase returns empty identities
+      if (signUpRes.data.user && signUpRes.data.user.identities?.length === 0) {
+        throw new Error('Incorrect password for this email.');
+      }
+
+      if (signUpRes.data.session) {
         setTimeout(onSuccess, 550);
         return { confirmationRequired: false };
       }
+
       return { confirmationRequired: true };
     }
 
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw new Error(error.message);
-    setTimeout(onSuccess, 550);
-    return { confirmationRequired: false };
+    throw new Error(signInRes.error.message);
   };
 
   return <LiquidGlassSignIn product="Norva" onOAuth={handleOAuth} onSubmit={handleSubmit} />;
