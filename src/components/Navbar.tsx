@@ -37,11 +37,14 @@ export function Navbar() {
 
         {/* Center Navigation */}
         <nav className="hidden items-center gap-8 text-[14px] font-medium text-[#5A5A66] md:flex">
-          <a href="#workflows" className="transition-colors hover:text-[#17171C]">
+          <a href="#how-it-works" className="transition-colors hover:text-[#17171C]">
             How it Works
           </a>
-          <a href="#safety" className="transition-colors hover:text-[#17171C]">
+          <a href="#capabilities" className="transition-colors hover:text-[#17171C]">
             Features
+          </a>
+          <a href="#workflows" className="transition-colors hover:text-[#17171C]">
+            Workflows
           </a>
           <a href="#faq" className="transition-colors hover:text-[#17171C]">
             FAQ

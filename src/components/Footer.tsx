@@ -10,16 +10,26 @@ export function Footer() {
             </span>
           </div>
           <p className="mt-1.5 text-xs text-[#8E8E98]">
-            Authentic customer discovery, human Q&amp;A engagement, and real waitlist &amp; app download tracking.
+            Authentic customer discovery, human Q&amp;A engagement, and real waitlist &amp; app
+            download tracking.
+          </p>
+          <p className="mt-2 text-[11.5px] text-[#8E8E98]">
+            © {new Date().getFullYear()} Norva. All rights reserved. ·{' '}
+            <a href="mailto:hello@meetnorva.com" className="text-[#5A5A66] hover:text-[#17171C]">
+              hello@meetnorva.com
+            </a>
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-[#5A5A66]">
-          <a href="#workflows" className="hover:text-[#17171C]">
+          <a href="#how-it-works" className="hover:text-[#17171C]">
             How it Works
           </a>
-          <a href="#safety" className="hover:text-[#17171C]">
+          <a href="#capabilities" className="hover:text-[#17171C]">
             Features
+          </a>
+          <a href="#safety" className="hover:text-[#17171C]">
+            Safety
           </a>
           <a href="#faq" className="hover:text-[#17171C]">
             FAQ

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Loader2, Sparkles } from 'lucide-react';
 import { BorderBeam } from './BorderBeam';
@@ -8,7 +8,18 @@ export function ClosingCTA() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
-  const [waitlistCount, setWaitlistCount] = useState(148);
+  const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetch('/api/waitlist')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.count === 'number') {
+          setWaitlistCount(data.count);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -28,17 +39,22 @@ export function ClosingCTA() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: trimmed }),
-      }).catch(() => null);
+      });
+      const data = await res.json().catch(() => ({}));
 
-      if (res && res.ok) {
-        const data = await res.json().catch(() => ({}));
-        if (typeof data.totalCount === 'number') setWaitlistCount(data.totalCount);
-        else setWaitlistCount((c) => c + 1);
-      } else {
-        // Local preview fallback when backend isn't wired yet
-        setWaitlistCount((c) => c + 1);
+      if (!res.ok) {
+        setErrorMsg(data.error || 'Could not save your email. Please try again.');
+        return;
+      }
+
+      if (typeof data.totalCount === 'number') {
+        setWaitlistCount(data.totalCount);
+      } else if (waitlistCount !== null) {
+        setWaitlistCount((c) => (c ?? 0) + 1);
       }
       setSubmitted(true);
+    } catch {
+      setErrorMsg('Network error while joining the waitlist. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -50,10 +66,8 @@ export function ClosingCTA() {
         <div className="liquid-glass-card relative overflow-hidden rounded-[36px] px-6 py-14 text-center sm:px-12 sm:py-16">
           <BorderBeam duration={6} colorFrom="#7B5CF0" colorTo="#C4B0FA" />
 
-          {/* Ambient Radial Glow */}
           <div className="pointer-events-none absolute top-0 left-1/2 h-[300px] w-[520px] -translate-x-1/2 rounded-full bg-[#7B5CF0]/12 blur-[100px]" />
 
-          {/* Center Norva Logo Badge (no cactus) */}
           <div className="relative mb-6 flex justify-center">
             <div className="liquid-glass-pill flex h-16 w-16 items-center justify-center rounded-2xl p-3">
               <img src="/logo.png" alt="Norva" className="h-full w-full object-contain" />
@@ -62,7 +76,11 @@ export function ClosingCTA() {
 
           <div className="liquid-glass-pill mb-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[12px] font-medium text-[#7B5CF0]">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Private Beta · {waitlistCount} founders joined</span>
+            <span>
+              {waitlistCount !== null
+                ? `Private Beta · ${waitlistCount} founders joined`
+                : 'Private Beta · Early Access'}
+            </span>
           </div>
 
           <h2 className="mx-auto max-w-[680px] text-[34px] leading-[1.08] font-medium tracking-tight text-[#17171C] sm:text-[48px]">
