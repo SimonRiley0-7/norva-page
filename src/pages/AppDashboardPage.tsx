@@ -363,7 +363,7 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
         </div>
 
         {/* 21st.dev Draggable LiquidGlassCard Command Bar */}
-        <div className="mb-8">
+        <div className="mb-6">
           <LiquidGlassCard
             shadowIntensity="sm"
             borderRadius="28px"
@@ -391,6 +391,45 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
               <AnimatedTabs tabs={tabs} activeTab={tab} onChange={setTab} />
             </div>
           </LiquidGlassCard>
+        </div>
+
+        {/* Clean Editorial Numbers Strip */}
+        <div className="liquid-glass-card mb-7 grid grid-cols-2 divide-y divide-[#E8E6E1] rounded-[24px] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          {[
+            { label: 'Threads', value: 42, note: '+12 today', accent: false },
+            {
+              label: 'Replies',
+              value: 18 + queuedCount,
+              note: queuedCount > 0 ? `+${queuedCount} queued` : '90m gap',
+              accent: false,
+            },
+            {
+              label: 'Signups',
+              value: 27,
+              note: '18.4%',
+              accent: goal === 'waitlist',
+            },
+            {
+              label: 'Downloads',
+              value: 14,
+              note: '10 .dmg · 4 .exe',
+              accent: goal === 'downloads',
+            },
+          ].map((stat) => (
+            <div key={stat.label} className="flex items-baseline justify-between gap-2 px-5 py-3.5">
+              <div className="flex items-baseline gap-2">
+                <span
+                  className={`font-serif text-[30px] leading-none tracking-tight ${
+                    stat.accent ? 'text-[#7B5CF0]' : 'text-[#17171C]'
+                  }`}
+                >
+                  {stat.value}
+                </span>
+                <span className="text-xs font-medium text-[#5A5A66]">{stat.label}</span>
+              </div>
+              <span className="font-mono text-[10.5px] text-[#6B6B78]">{stat.note}</span>
+            </div>
+          ))}
         </div>
 
         {/* Tab Stage */}
