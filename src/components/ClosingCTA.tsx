@@ -10,6 +10,12 @@ export function ClosingCTA() {
   const [errorMsg, setErrorMsg] = useState('');
   const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
 
+  // Post-signup qualification state
+  const [productUrl, setProductUrl] = useState('');
+  const [goal, setGoal] = useState<'waitlist' | 'downloads'>('waitlist');
+  const [savingDetails, setSavingDetails] = useState(false);
+  const [detailsSaved, setDetailsSaved] = useState(false);
+
   useEffect(() => {
     fetch('/api/waitlist')
       .then((res) => (res.ok ? res.json() : null))
@@ -60,6 +66,26 @@ export function ClosingCTA() {
     }
   };
 
+  const handleSaveDetails = async (e: FormEvent) => {
+    e.preventDefault();
+    if (savingDetails) return;
+    setSavingDetails(true);
+    try {
+      await fetch('/api/waitlist', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          product_url: productUrl.trim() || null,
+          goal,
+        }),
+      }).catch(() => {});
+      setDetailsSaved(true);
+    } finally {
+      setSavingDetails(false);
+    }
+  };
+
   return (
     <section id="beta-waitlist" className="relative z-10 py-20 md:py-28">
       <div className="mx-auto max-w-[1040px] px-6 md:px-10">
@@ -93,22 +119,81 @@ export function ClosingCTA() {
             founder cohorts.
           </p>
 
-          <div className="mx-auto mt-8 max-w-[480px]">
+          <div className="mx-auto mt-8 max-w-[500px]">
             <AnimatePresence mode="wait">
               {submitted ? (
                 <motion.div
                   key="success"
                   initial={{ opacity: 0, scale: 0.96 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="flex flex-col items-center gap-2 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-5 py-4 text-sm font-medium text-emerald-800"
+                  className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-5 text-left"
                 >
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+                  <div className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
                     <span>You&apos;re on the Norva Beta list!</span>
                   </div>
-                  <span className="text-xs text-emerald-700/90">
+                  <p className="mt-1 text-xs text-emerald-800/85">
                     We&apos;ll reach out to <strong>{email}</strong> when your spot opens.
-                  </span>
+                  </p>
+
+                  {detailsSaved ? (
+                    <div className="mt-4 rounded-xl bg-white/80 px-3.5 py-2.5 text-xs font-medium text-emerald-800">
+                      Saved — we&apos;ll prioritize your invite!
+                    </div>
+                  ) : (
+                    <form onSubmit={handleSaveDetails} className="mt-4 space-y-3 border-t border-emerald-500/15 pt-4">
+                      <div>
+                        <label className="mb-1 block text-[11.5px] font-semibold text-[#17171C]">
+                          Startup / Product URL (optional)
+                        </label>
+                        <input
+                          type="url"
+                          value={productUrl}
+                          onChange={(e) => setProductUrl(e.target.value)}
+                          placeholder="https://yourproduct.com"
+                          className="w-full rounded-xl border border-black/[0.08] bg-white/90 px-3 py-2 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="mb-1.5 block text-[11.5px] font-semibold text-[#17171C]">
+                          Primary Goal
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setGoal('waitlist')}
+                            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                              goal === 'waitlist'
+                                ? 'bg-[#17171C] text-white'
+                                : 'border border-black/10 bg-white/80 text-[#5A5A66]'
+                            }`}
+                          >
+                            Waitlist Signups
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGoal('downloads')}
+                            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                              goal === 'downloads'
+                                ? 'bg-[#17171C] text-white'
+                                : 'border border-black/10 bg-white/80 text-[#5A5A66]'
+                            }`}
+                          >
+                            App Downloads
+                          </button>
+                        </div>
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={savingDetails}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#7B5CF0] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#6A4AE0] disabled:opacity-60"
+                      >
+                        {savingDetails ? 'Saving...' : 'Save Details'}
+                      </button>
+                    </form>
+                  )}
                 </motion.div>
               ) : (
                 <motion.form

@@ -2,7 +2,12 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
 
-export function Navbar() {
+interface NavbarProps {
+  currentPath: string;
+  onNavigate: (to: string) => void;
+}
+
+export function Navbar({ currentPath, onNavigate }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -12,17 +17,17 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const scrollToBeta = () => {
+  const handleLink = (e: React.MouseEvent, to: string) => {
+    e.preventDefault();
     setMobileOpen(false);
-    document.getElementById('beta-waitlist')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => document.getElementById('beta-email-input')?.focus(), 450);
+    onNavigate(to);
   };
 
   const navLinks = [
-    { label: 'How it Works', href: '#how-it-works' },
-    { label: 'Features', href: '#capabilities' },
-    { label: 'Workflows', href: '#workflows' },
-    { label: 'FAQ', href: '#faq' },
+    { label: 'How it Works', href: '/#how-it-works' },
+    { label: 'Features', href: '/#capabilities' },
+    { label: 'Examples', href: '/examples' },
+    { label: 'FAQ', href: '/#faq' },
   ];
 
   return (
@@ -38,8 +43,12 @@ export function Navbar() {
             : 'py-1'
         }`}
       >
-        {/* Norva Logo Lockup (logo.png only, no cactus) */}
-        <a href="#" className="group flex shrink-0 items-center gap-2.5 select-none">
+        {/* Norva Logo Lockup -> returns to / */}
+        <a
+          href="/"
+          onClick={(e) => handleLink(e, '/')}
+          className="group flex shrink-0 items-center gap-2.5 select-none"
+        >
           <img
             src="/logo.png"
             alt="Norva logo"
@@ -52,21 +61,28 @@ export function Navbar() {
 
         {/* Center Navigation (Desktop) */}
         <nav className="hidden items-center gap-8 text-[14px] font-medium text-[#5A5A66] md:flex">
-          {navLinks.map((link) => (
-            <a key={link.href} href={link.href} className="transition-colors hover:text-[#17171C]">
-              {link.label}
-            </a>
-          ))}
+          {navLinks.map((link) => {
+            const isActive = link.href === '/examples' && currentPath === '/examples';
+            return (
+              <a
+                key={link.href}
+                href={link.href}
+                onClick={(e) => handleLink(e, link.href)}
+                className={`transition-colors hover:text-[#17171C] ${
+                  isActive ? 'text-[#7B5CF0]' : ''
+                }`}
+              >
+                {link.label}
+              </a>
+            );
+          })}
         </nav>
 
         {/* Right CTA + Mobile Menu Button */}
         <div className="flex items-center gap-2">
           <a
-            href="#beta-waitlist"
-            onClick={(e) => {
-              e.preventDefault();
-              scrollToBeta();
-            }}
+            href="/#beta-waitlist"
+            onClick={(e) => handleLink(e, '/#beta-waitlist')}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
           >
             Join Beta
@@ -99,7 +115,7 @@ export function Navbar() {
                 <a
                   key={link.href}
                   href={link.href}
-                  onClick={() => setMobileOpen(false)}
+                  onClick={(e) => handleLink(e, link.href)}
                   className="rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium text-[#17171C] transition-colors hover:bg-black/[0.04]"
                 >
                   {link.label}

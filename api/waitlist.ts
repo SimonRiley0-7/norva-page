@@ -37,8 +37,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ count: Number.isFinite(count) ? count : null });
   }
 
+  if (req.method === 'PATCH') {
+    const parsed = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const email = String(parsed.email || '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) {
+      return res.status(400).json({ error: 'Valid email required.' });
+    }
+    const patchRes = await fetch(
+      `${supabaseUrl}/rest/v1/waitlist?email=eq.${encodeURIComponent(email)}`,
+      {
+        method: 'PATCH',
+        headers,
+        body: JSON.stringify({
+          product_url: parsed.product_url || null,
+          goal: parsed.goal || null,
+        }),
+      },
+    );
+    return res.status(patchRes.ok ? 200 : 502).json({ ok: patchRes.ok });
+  }
+
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
+    res.setHeader('Allow', 'GET, POST, PATCH');
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
