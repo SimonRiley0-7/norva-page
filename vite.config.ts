@@ -63,7 +63,13 @@ function localApiPlugin(): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
-  const rawPubUrl = (env.VITE_SUPABASE_URL || env.SUPABASE_URL || '').trim()
+  const rawPubUrl = (
+    env.VITE_SUPABASE_URL ||
+    env.SUPABASE_URL ||
+    process.env.VITE_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    ''
+  ).trim()
   let pubUrl = ''
   if (rawPubUrl) {
     try {
@@ -72,7 +78,13 @@ export default defineConfig(({ mode }) => {
       pubUrl = rawPubUrl
     }
   }
-  const pubKey = (env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || '').trim()
+  const pubKey = (
+    env.VITE_SUPABASE_ANON_KEY ||
+    env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.VITE_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    ''
+  ).trim()
 
   return {
     plugins: [react(), tailwindcss(), localApiPlugin()],
