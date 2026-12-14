@@ -2119,26 +2119,37 @@ export function GlassyDashboard({
                         </div>
                       </Panel>
 
-                      <div className="gd-summary">
-                        <Metric
-                          title="Workspace"
-                          icon={<Sparkles />}
-                          value={1}
-                          detail={workspaceName}
-                          tone="teal"
-                        />
-                        <Metric
-                          title="Pacing"
-                          icon={<Clock3 />}
-                          value={90}
-                          detail="min safe gap"
-                        />
-                        <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, flexWrap: "wrap", padding: "4px 2px 2px" }}>
+                      <Panel
+                        title="Workspace"
+                        action={<span className="gd-delta">Active</span>}
+                      >
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "1fr 1fr",
+                            gap: 10,
+                            marginBottom: 14,
+                          }}
+                        >
+                          <Metric
+                            title="Workspace"
+                            icon={<Sparkles />}
+                            value={1}
+                            detail={workspaceName}
+                            tone="teal"
+                          />
+                          <Metric
+                            title="Pacing"
+                            icon={<Clock3 />}
+                            value={90}
+                            detail="min safe gap"
+                          />
+                        </div>
+                        <div className="gd-balance-actions" style={{ marginBlock: 0 }}>
                           {onReopenOnboarding && (
                             <button
                               type="button"
                               className="gd-primary"
-                              style={{ flex: 1 }}
                               onClick={onReopenOnboarding}
                             >
                               <Sparkles aria-hidden="true" />
@@ -2148,13 +2159,12 @@ export function GlassyDashboard({
                           <button
                             type="button"
                             className="gd-secondary"
-                            style={{ flex: 1 }}
                             onClick={() => selectView("command")}
                           >
                             Command Center
                           </button>
                         </div>
-                      </div>
+                      </Panel>
                     </div>
                   </div>
                 )}
