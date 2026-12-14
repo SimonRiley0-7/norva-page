@@ -1,7 +1,19 @@
+import { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Lock } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lock, Volume2, VolumeX } from 'lucide-react';
+import { BorderBeam } from './BorderBeam';
 
 export function Hero() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [isMuted, setIsMuted] = useState(true);
+
+  const toggleMute = () => {
+    if (!videoRef.current) return;
+    const next = !isMuted;
+    videoRef.current.muted = next;
+    setIsMuted(next);
+  };
+
   const scrollToBeta = () => {
     document.getElementById('beta-waitlist')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     setTimeout(() => document.getElementById('beta-email-input')?.focus(), 450);
@@ -12,13 +24,62 @@ export function Hero() {
   };
 
   return (
-    <section className="relative overflow-hidden pt-28 pb-12 md:pt-36 md:pb-16">
-      <div className="mx-auto max-w-[960px] px-6 text-center md:px-10">
+    <section className="relative overflow-hidden pt-24 pb-14 md:pt-28 md:pb-20">
+      <div className="mx-auto max-w-[1160px] px-4 text-center sm:px-6 md:px-10">
+        {/* Top Video Showcase — First Thing Visitors See */}
+        <motion.div
+          initial={{ opacity: 0, y: 16, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
+          className="liquid-glass-card relative mx-auto mb-10 overflow-hidden rounded-[28px] p-2 sm:rounded-[36px] sm:p-3"
+        >
+          <BorderBeam duration={7} colorFrom="#7B5CF0" colorTo="#C4B0FA" />
+
+          <div className="relative aspect-video w-full overflow-hidden rounded-[22px] bg-[#0B0D16] sm:rounded-[28px]">
+            <video
+              ref={videoRef}
+              src="/NORVA-Prism.mp4"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              className="h-full w-full object-cover"
+            />
+
+            {/* Top-left subtle badge */}
+            <div className="pointer-events-none absolute top-3.5 left-3.5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[11.5px] font-medium text-white backdrop-blur-md sm:top-5 sm:left-5">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7B5CF0]" />
+              <span>Norva Prism</span>
+            </div>
+
+            {/* Bottom-right Mute / Unmute toggle */}
+            <button
+              type="button"
+              onClick={toggleMute}
+              className="absolute right-3.5 bottom-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3.5 py-1.5 text-[12px] font-medium text-white backdrop-blur-md transition-colors hover:bg-black/75 sm:right-5 sm:bottom-5"
+            >
+              {isMuted ? (
+                <>
+                  <VolumeX className="h-3.5 w-3.5" />
+                  <span>Unmute</span>
+                </>
+              ) : (
+                <>
+                  <Volume2 className="h-3.5 w-3.5 text-[#C4B0FA]" />
+                  <span>Sound On</span>
+                </>
+              )}
+            </button>
+          </div>
+        </motion.div>
+
+        {/* Headline & Beta CTA below the video */}
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          className="liquid-glass-pill mb-7 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-medium text-[#17171C] select-none"
+          transition={{ delay: 0.15, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="liquid-glass-pill mb-5 inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-medium text-[#17171C] select-none"
         >
           <Lock className="h-3.5 w-3.5 text-[#7B5CF0]" />
           <span>Private Beta · Early Access for Founders</span>
@@ -27,8 +88,8 @@ export function Hero() {
         <motion.h1
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mb-6 max-w-[820px] text-[40px] leading-[1.06] font-medium tracking-tight text-[#17171C] sm:text-[58px] md:text-[66px]"
+          transition={{ delay: 0.2, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto mb-5 max-w-[820px] text-[38px] leading-[1.06] font-medium tracking-tight text-[#17171C] sm:text-[54px] md:text-[62px]"
         >
           Find your first users{' '}
           <span className="font-serif font-normal text-[#7B5CF0] italic">
@@ -39,8 +100,8 @@ export function Hero() {
         <motion.p
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mx-auto mb-9 max-w-[600px] text-[16px] leading-relaxed text-[#5A5A66] sm:text-[18.5px]"
+          transition={{ delay: 0.26, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          className="mx-auto mb-8 max-w-[600px] text-[16px] leading-relaxed text-[#5A5A66] sm:text-[18px]"
         >
           Tell Norva about your product and pick your goal—Waitlist Signups or App Downloads. Norva
           learns how you talk, answers real questions on Reddit, X, and LinkedIn, and counts every
@@ -48,9 +109,9 @@ export function Hero() {
         </motion.p>
 
         <motion.div
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.28, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
+          transition={{ delay: 0.32, duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           className="mb-8 flex flex-wrap items-center justify-center gap-3.5"
         >
           <button
