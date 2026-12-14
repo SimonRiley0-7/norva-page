@@ -10,8 +10,26 @@ import {
   type FormEvent,
   type PointerEvent,
 } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Check, Eye, EyeOff } from "lucide-react";
 import "./liquid-glass-sign-in-utils/liquid-glass-sign-in.css";
+
+function getPasswordStrength(pw: string) {
+  const checks = [
+    { label: "8+ chars", met: pw.length >= 8 },
+    { label: "Uppercase", met: /[A-Z]/.test(pw) },
+    { label: "Number", met: /\d/.test(pw) },
+    { label: "Special (!@#)", met: /[^A-Za-z0-9]/.test(pw) },
+  ];
+  const score = checks.filter((c) => c.met).length;
+  const levels = [
+    { label: "Weak", color: "#F43F5E", pct: 25 },
+    { label: "Weak", color: "#F43F5E", pct: 30 },
+    { label: "Average", color: "#F59E0B", pct: 55 },
+    { label: "Good", color: "#7B5CF0", pct: 80 },
+    { label: "Strong", color: "#10B981", pct: 100 },
+  ];
+  return { checks, ...levels[score] };
+}
 
 type Props = {
   product?: string;
@@ -172,6 +190,7 @@ export function LiquidGlassSignIn({
 
   const lens = refract && box.w > 0;
   const label = phase === "busy" ? "Continuing…" : "Continue";
+  const strength = getPasswordStrength(pw);
 
   return (
     <section className={`lgs ${className}`} data-motion={motion}>
@@ -335,6 +354,38 @@ export function LiquidGlassSignIn({
                     {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+
+                {/* Password Strength Progress Bar & Character Requirements */}
+                {pw.length > 0 && (
+                  <div className="mt-2 space-y-1.5">
+                    <div className="flex items-center justify-between text-[11px] font-medium">
+                      <span className="text-[#5A5A66]">Password strength</span>
+                      <span style={{ color: strength.color }}>{strength.label}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.08]">
+                      <div
+                        className="h-full rounded-full transition-all duration-300"
+                        style={{
+                          width: `${strength.pct}%`,
+                          backgroundColor: strength.color,
+                        }}
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[10.5px]">
+                      {strength.checks.map((c) => (
+                        <span
+                          key={c.label}
+                          className={`inline-flex items-center gap-1 transition-colors ${
+                            c.met ? "font-medium text-emerald-700" : "text-[#8E8E98]"
+                          }`}
+                        >
+                          <Check className={`h-3 w-3 ${c.met ? "opacity-100" : "opacity-30"}`} />
+                          {c.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </label>
 
               {error && (
