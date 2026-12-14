@@ -40,7 +40,6 @@ import {
 } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
-import type { OnboardingData } from "../onboarding/OnboardingWizard";
 
 export interface GlassyDashboardProps {
   workspaceName?: string;
@@ -49,9 +48,8 @@ export interface GlassyDashboardProps {
   userName?: string;
   userEmail?: string;
   authProvider?: string;
-  onboardingData?: OnboardingData | null;
   onEditName?: () => void;
-  onReopenOnboarding?: (step?: 1 | 2 | 3 | 4) => void;
+  onReopenOnboarding?: () => void;
   onSignOut?: () => void;
 }
 
@@ -1784,7 +1782,6 @@ export function GlassyDashboard({
   userName,
   userEmail,
   authProvider,
-  onboardingData,
   onEditName,
   onReopenOnboarding,
   onSignOut,
@@ -2063,115 +2060,102 @@ export function GlassyDashboard({
                 {view === "operations" && <OperationsView work={work} inspect={inspect} />}
                 {view === "account" && (
                   <div
+                    style={{
+                      minHeight: "min(480px, calc(100svh - 320px))",
+                      display: "grid",
+                      placeItems: "center",
+                    }}
                     data-gd-enter
-                    style={{ maxWidth: 920, margin: "12px auto 0", display: "grid", gap: 14 }}
                   >
-                    <Panel
-                      title="Profile"
-                      action={<span className="gd-unit">{authProvider || "EMAIL"}</span>}
+                    <div
+                      className="gd-command-grid"
+                      style={{
+                        width: "100%",
+                        maxWidth: 920,
+                        gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                      }}
                     >
-                      <div className="gd-streams" style={{ marginBottom: 14 }}>
-                        <div>
-                          <span>Name</span>
-                          <strong style={{ fontWeight: 500 }}>{userName || "Founder"}</strong>
+                      <Panel
+                        title="Profile"
+                        action={<span className="gd-unit">{authProvider || "EMAIL"}</span>}
+                      >
+                        <div className="gd-balance-number" style={{ fontSize: "clamp(26px, 2.8vw, 38px)", marginBottom: 4 }}>
+                          {userName || "Founder"}
                         </div>
-                        <div>
-                          <span>Email</span>
-                          <strong style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis" }}>
-                            {userEmail || "—"}
-                          </strong>
+                        <div className="gd-balance-change" style={{ marginBottom: 14 }}>
+                          <span>{userEmail || "—"}</span>
                         </div>
-                      </div>
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {onEditName && (
+                        <div className="gd-balance-actions" style={{ marginBlock: "0 12px" }}>
+                          {onEditName && (
+                            <button
+                              type="button"
+                              className="gd-secondary"
+                              onClick={onEditName}
+                            >
+                              <User aria-hidden="true" />
+                              Edit Name
+                            </button>
+                          )}
+                          {onSignOut && (
+                            <button
+                              type="button"
+                              className="gd-primary"
+                              onClick={onSignOut}
+                            >
+                              <LogOut aria-hidden="true" />
+                              Sign Out
+                            </button>
+                          )}
+                        </div>
+                        <div className="gd-streams">
+                          <div>
+                            <span>Status</span>
+                            <strong>Verified</strong>
+                          </div>
+                          <div>
+                            <span>Provider</span>
+                            <strong>{authProvider || "EMAIL"}</strong>
+                          </div>
+                        </div>
+                      </Panel>
+
+                      <div className="gd-summary">
+                        <Metric
+                          title="Workspace"
+                          icon={<Sparkles />}
+                          value={1}
+                          detail={workspaceName}
+                          tone="teal"
+                        />
+                        <Metric
+                          title="Pacing"
+                          icon={<Clock3 />}
+                          value={90}
+                          detail="min safe gap"
+                        />
+                        <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, flexWrap: "wrap", padding: "4px 2px 2px" }}>
+                          {onReopenOnboarding && (
+                            <button
+                              type="button"
+                              className="gd-primary"
+                              style={{ flex: 1 }}
+                              onClick={onReopenOnboarding}
+                            >
+                              <Sparkles aria-hidden="true" />
+                              Setup Wizard
+                            </button>
+                          )}
                           <button
                             type="button"
                             className="gd-secondary"
-                            onClick={onEditName}
+                            style={{ flex: 1 }}
+                            onClick={() => selectView("command")}
                           >
-                            <User aria-hidden="true" />
-                            Edit Name
+                            Command Center
                           </button>
-                        )}
-                        {onSignOut && (
-                          <button
-                            type="button"
-                            className="gd-primary"
-                            onClick={onSignOut}
-                          >
-                            <LogOut aria-hidden="true" />
-                            Sign Out
-                          </button>
-                        )}
+                        </div>
                       </div>
-                    </Panel>
-
-                    <Panel
-                      title="Setup Wizard"
-                      action={<span className="gd-delta">Saved</span>}
-                    >
-                      <div className="gd-quick-list" style={{ marginBottom: 14 }}>
-                        {[
-                          {
-                            step: 1 as const,
-                            label: "1. Product Name",
-                            value: onboardingData?.productName || workspaceName,
-                          },
-                          {
-                            step: 2 as const,
-                            label: "2. Details & Logo",
-                            value: onboardingData?.productUrl || onboardingData?.oneLiner || "Not set yet",
-                          },
-                          {
-                            step: 3 as const,
-                            label: "3. Goal & Apps",
-                            value: onboardingData
-                              ? `${onboardingData.goal === "custom" ? onboardingData.customGoal : onboardingData.goal} · ${onboardingData.platforms.join(", ")} · ${onboardingData.durationDays}d · ${onboardingData.pacing === "conservative" ? "90m" : "45m"}`
-                              : "Waitlist · Reddit, X · 14d · 90m",
-                          },
-                          {
-                            step: 4 as const,
-                            label: "4. How You Talk",
-                            value: onboardingData
-                              ? `${onboardingData.tone}${onboardingData.redditConnected ? " · Reddit synced" : ""}${onboardingData.styleRule ? ` · Rule: ${onboardingData.styleRule}` : ""}`
-                              : "Casual & Direct",
-                          },
-                        ].map((row) => (
-                          <button
-                            key={row.step}
-                            type="button"
-                            onClick={() => onReopenOnboarding?.(row.step)}
-                            style={{ justifyContent: "space-between" }}
-                          >
-                            <div>
-                              <strong style={{ fontWeight: 500 }}>{row.label}</strong>
-                              <small>{row.value}</small>
-                            </div>
-                            <ChevronRight aria-hidden="true" />
-                          </button>
-                        ))}
-                      </div>
-
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        {onReopenOnboarding && (
-                          <button
-                            type="button"
-                            className="gd-primary"
-                            onClick={() => onReopenOnboarding(1)}
-                          >
-                            <Sparkles aria-hidden="true" />
-                            Edit Setup
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="gd-secondary"
-                          onClick={() => selectView("command")}
-                        >
-                          Command Center
-                        </button>
-                      </div>
-                    </Panel>
+                    </div>
                   </div>
                 )}
               </div>
