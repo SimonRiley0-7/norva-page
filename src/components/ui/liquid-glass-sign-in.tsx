@@ -356,36 +356,54 @@ export function LiquidGlassSignIn({
                 </div>
 
                 {/* Password Strength Progress Bar & Character Requirements */}
-                {pw.length > 0 && (
-                  <div className="mt-2 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-medium">
-                      <span className="text-[#5A5A66]">Password strength</span>
-                      <span style={{ color: strength.color }}>{strength.label}</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.08]">
-                      <div
-                        className="h-full rounded-full transition-all duration-300"
-                        style={{
-                          width: `${strength.pct}%`,
-                          backgroundColor: strength.color,
-                        }}
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[10.5px]">
-                      {strength.checks.map((c) => (
+                <div
+                  className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    pw.length > 0
+                      ? "mt-2.5 grid-rows-[1fr] opacity-100"
+                      : "mt-0 grid-rows-[0fr] opacity-0 pointer-events-none"
+                  }`}
+                  aria-hidden={pw.length === 0}
+                >
+                  <div className="overflow-hidden">
+                    <div className="space-y-1.5 pt-0.5">
+                      <div className="flex items-center justify-between text-[11px] font-medium">
+                        <span className="text-[#5A5A66]">Password strength</span>
                         <span
-                          key={c.label}
-                          className={`inline-flex items-center gap-1 transition-colors ${
-                            c.met ? "font-medium text-emerald-700" : "text-[#8E8E98]"
-                          }`}
+                          className="transition-colors duration-300"
+                          style={{ color: strength.color }}
                         >
-                          <Check className={`h-3 w-3 ${c.met ? "opacity-100" : "opacity-30"}`} />
-                          {c.label}
+                          {strength.label}
                         </span>
-                      ))}
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-black/[0.08]">
+                        <div
+                          className="h-full rounded-full transition-[width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                          style={{
+                            width: `${pw.length > 0 ? strength.pct : 0}%`,
+                            backgroundColor: strength.color,
+                          }}
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1 pt-0.5 text-[10.5px]">
+                        {strength.checks.map((c) => (
+                          <span
+                            key={c.label}
+                            className={`inline-flex items-center gap-1 transition-colors duration-300 ${
+                              c.met ? "font-medium text-emerald-700" : "text-[#8E8E98]"
+                            }`}
+                          >
+                            <Check
+                              className={`h-3 w-3 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                                c.met ? "scale-100 opacity-100" : "scale-75 opacity-30"
+                              }`}
+                            />
+                            {c.label}
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   </div>
-                )}
+                </div>
               </label>
 
               {error && (
