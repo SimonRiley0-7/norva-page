@@ -79,7 +79,14 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
         </nav>
 
         {/* Right CTA + Mobile Menu Button */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
+          <a
+            href="/login"
+            onClick={(e) => handleLink(e, '/login')}
+            className="hidden text-[13.5px] font-medium text-[#5A5A66] transition-colors hover:text-[#17171C] sm:inline-block"
+          >
+            Sign in
+          </a>
           <a
             href="/#beta-waitlist"
             onClick={(e) => handleLink(e, '/#beta-waitlist')}
@@ -121,6 +128,13 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
                   {link.label}
                 </a>
               ))}
+              <a
+                href="/login"
+                onClick={(e) => handleLink(e, '/login')}
+                className="rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium text-[#7B5CF0] transition-colors hover:bg-black/[0.04]"
+              >
+                Sign in
+              </a>
             </nav>
           </motion.div>
         )}
