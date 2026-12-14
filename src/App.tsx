@@ -16,6 +16,7 @@ import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ExamplesPage } from './pages/ExamplesPage';
 import { ContactPage } from './pages/ContactPage';
+import { AdminPage } from './pages/AdminPage';
 
 function normalizePath(pathname: string) {
   const clean = pathname.replace(/\/+$/, '');
@@ -66,7 +67,9 @@ export function App() {
       <Background />
       <Navbar currentPath={currentPath} onNavigate={navigate} />
       <main className="relative z-10">
-        {currentPath === '/privacy' ? (
+        {currentPath === '/admin' ? (
+          <AdminPage onNavigateHome={() => navigate('/')} />
+        ) : currentPath === '/privacy' ? (
           <PrivacyPage />
         ) : currentPath === '/terms' ? (
           <TermsPage />

@@ -15,7 +15,7 @@ function localApiPlugin(): Plugin {
 
       server.middlewares.use(async (req, res, next) => {
         const urlPath = req.url?.split('?')[0]
-        if (urlPath !== '/api/waitlist' && urlPath !== '/api/contact') {
+        if (urlPath !== '/api/waitlist' && urlPath !== '/api/contact' && urlPath !== '/api/admin') {
           return next()
         }
 
@@ -42,9 +42,13 @@ function localApiPlugin(): Plugin {
               res.end(JSON.stringify(payload))
             }
 
-            const mod = await server.ssrLoadModule(
-              urlPath === '/api/waitlist' ? '/api/waitlist.ts' : '/api/contact.ts',
-            )
+            const modPath =
+              urlPath === '/api/waitlist'
+                ? '/api/waitlist.ts'
+                : urlPath === '/api/contact'
+                  ? '/api/contact.ts'
+                  : '/api/admin.ts'
+            const mod = await server.ssrLoadModule(modPath)
             await mod.default(reqWithBody, resWithHelpers)
           } catch (err) {
             res.statusCode = 500
