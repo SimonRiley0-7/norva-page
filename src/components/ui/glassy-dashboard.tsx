@@ -49,6 +49,7 @@ export interface GlassyDashboardProps {
   userEmail?: string;
   authProvider?: string;
   onEditName?: () => void;
+  onReopenOnboarding?: () => void;
   onSignOut?: () => void;
 }
 
@@ -1769,6 +1770,7 @@ export function GlassyDashboard({
   userEmail,
   authProvider,
   onEditName,
+  onReopenOnboarding,
   onSignOut,
 }: GlassyDashboardProps = {}) {
   const [view, setView] = useState<View>(routeFromHash);
@@ -1779,6 +1781,8 @@ export function GlassyDashboard({
   const [modal, setModal] = useState<Modal>(null);
   const [work, setWork] = useState(initialWork);
   const [readNotices, setReadNotices] = useState(false);
+  const [feedbackNote, setFeedbackNote] = useState("");
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const scrollArea = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -2110,6 +2114,19 @@ export function GlassyDashboard({
                 Edit Name
               </button>
             )}
+            {onReopenOnboarding && (
+              <button
+                type="button"
+                className="gd-secondary"
+                onClick={() => {
+                  close();
+                  onReopenOnboarding();
+                }}
+              >
+                <Sparkles aria-hidden="true" />
+                Setup Wizard
+              </button>
+            )}
             {onSignOut && (
               <button
                 type="button"
@@ -2146,20 +2163,52 @@ export function GlassyDashboard({
             </div>
           </dl>
           {workItem.status === "Needs review" && (
-            <button
-              type="button"
-              className="gd-primary"
-              onClick={() => {
-                setWork((items) =>
-                  items.map((item) =>
-                    item.id === workItem.id ? { ...item, status: "Scheduled" } : item,
-                  ),
-                );
-                close();
-              }}
-            >
-              Approve &amp; Queue <Command aria-hidden="true" />
-            </button>
+            <div style={{ display: "grid", gap: 10 }}>
+              <div style={{ display: "flex", gap: 6 }}>
+                <input
+                  type="text"
+                  value={feedbackNote}
+                  onChange={(e) => {
+                    setFeedbackNote(e.target.value);
+                    setFeedbackSaved(false);
+                  }}
+                  placeholder="Teach Norva: e.g. Don't sound formal, keep it 1 line"
+                  style={{
+                    flex: 1,
+                    borderRadius: 12,
+                    border: "1px solid var(--gd-line)",
+                    background: "var(--gd-inner)",
+                    padding: "8px 12px",
+                    fontSize: 12,
+                  }}
+                />
+                <button
+                  type="button"
+                  className="gd-secondary"
+                  onClick={() => {
+                    if (feedbackNote.trim()) setFeedbackSaved(true);
+                  }}
+                >
+                  {feedbackSaved ? "Saved ✓" : "Save Rule"}
+                </button>
+              </div>
+              <button
+                type="button"
+                className="gd-primary"
+                onClick={() => {
+                  setWork((items) =>
+                    items.map((item) =>
+                      item.id === workItem.id ? { ...item, status: "Scheduled" } : item,
+                    ),
+                  );
+                  setFeedbackNote("");
+                  setFeedbackSaved(false);
+                  close();
+                }}
+              >
+                Approve &amp; Queue <Command aria-hidden="true" />
+              </button>
+            </div>
           )}
         </Dialog>
       )}

@@ -3,6 +3,10 @@ import { motion } from 'framer-motion';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 import { ArrowRight, Loader2, Sparkles, User, X } from 'lucide-react';
 import { BorderBeam } from '../components/BorderBeam';
+import {
+  OnboardingWizard,
+  type OnboardingData,
+} from '../components/onboarding/OnboardingWizard';
 import GlassyDashboard from '../components/ui/glassy-dashboard';
 import { supabase } from '../lib/supabase';
 
@@ -15,6 +19,10 @@ interface ProfileRow {
   created_at: string;
 }
 
+function getStorageKey(userId: string) {
+  return `norva_onboarding_${userId}`;
+}
+
 export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => void }) {
   const [loading, setLoading] = useState(true);
   const [user, setUser] = useState<SupabaseUser | null>(null);
@@ -25,6 +33,10 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
   const [savingName, setSavingName] = useState(false);
   const [editingName, setEditingName] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  // Workspace Onboarding Wizard state (UI-only persisted per user)
+  const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   const loadSessionAndProfile = useCallback(async () => {
     if (!supabase) {
@@ -56,6 +68,20 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
 
     setNameInput(fallbackName);
     setProfile(prof ?? null);
+
+    // Check if this user has completed the workspace onboarding UI
+    try {
+      const saved = localStorage.getItem(getStorageKey(currentUser.id));
+      if (saved) {
+        setOnboardingData(JSON.parse(saved) as OnboardingData);
+        setShowOnboarding(false);
+      } else {
+        setShowOnboarding(true);
+      }
+    } catch {
+      setShowOnboarding(true);
+    }
+
     setLoading(false);
   }, [onRequireLogin]);
 
@@ -101,6 +127,18 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
     setEditingName(false);
   };
 
+  const handleOnboardingComplete = (data: OnboardingData) => {
+    if (user) {
+      try {
+        localStorage.setItem(getStorageKey(user.id), JSON.stringify(data));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+    setOnboardingData(data);
+    setShowOnboarding(false);
+  };
+
   const handleSignOut = async () => {
     if (supabase) await supabase.auth.signOut();
     onRequireLogin();
@@ -124,10 +162,10 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
     profile?.auth_provider || user.app_metadata?.provider || 'email',
   ).toUpperCase();
 
-  // FIRST-TIME NAME GATE
+  // STEP 0: FIRST-TIME NAME GATE
   if (needsNamePrompt) {
     return (
-      <section className="relative z-10 flex min-h-screen items-center justify-center px-5 py-16">
+      <section className="relative z-10 flex min-h-screen items-center justify-center px-5 pt-20 pb-16">
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -180,10 +218,21 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
     );
   }
 
+  // WORKSPACE ONBOARDING WIZARD (runs automatically after name setup for new users)
+  if (showOnboarding) {
+    return (
+      <OnboardingWizard
+        userName={profile.full_name || 'Founder'}
+        initialData={onboardingData ?? undefined}
+        onComplete={handleOnboardingComplete}
+      />
+    );
+  }
+
   return (
     <>
       <GlassyDashboard
-        workspaceName="Norva"
+        workspaceName={onboardingData?.productName || 'Norva'}
         panelFrost={18}
         initialTheme="light"
         userName={profile.full_name || 'Founder'}
@@ -193,6 +242,7 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
           setNameInput(profile.full_name || '');
           setEditingName(true);
         }}
+        onReopenOnboarding={() => setShowOnboarding(true)}
         onSignOut={handleSignOut}
       />
 
@@ -206,7 +256,7 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-[#17171C]">Update your name</h2>
+              <h2 className="text-lg font-medium text-[#17171C]">Update your name</h2>
               <button
                 type="button"
                 onClick={() => setEditingName(false)}
