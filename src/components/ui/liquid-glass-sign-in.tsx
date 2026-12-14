@@ -368,13 +368,12 @@ export function LiquidGlassSignIn({
               {product}
             </p>
             <h2 className="lgs__title">
-              {mode === "signup" ? "Create " : "Sign in to "}
-              <span className="lgs__title-accent">{product}</span>
+              {mode === "signup" ? "Get started" : "Sign in"}
             </h2>
             <p className="lgs__sub">
               {mode === "signup"
-                ? "Start with Google, GitHub, or email."
-                : "Pick up where you left off."}
+                ? "Create your account with Google, GitHub, or email."
+                : "Welcome back. Pick up where you left off."}
             </p>
 
             {/* Google & GitHub OAuth */}
