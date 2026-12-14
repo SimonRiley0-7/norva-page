@@ -1226,7 +1226,6 @@ function CommandView({
             <ArrowUpRight aria-hidden="true" />
             {stats.convChange}
           </span>
-          <span>vs prior period</span>
         </div>
         <div className="gd-balance-actions">
           <button type="button" className="gd-primary" onClick={() => open("trends")}>
@@ -1258,6 +1257,7 @@ function CommandView({
           icon={<Zap />}
           value={stats.threads}
           change={stats.threadChange}
+          detail=""
           tone="teal"
         />
         <Metric
@@ -1265,7 +1265,7 @@ function CommandView({
           icon={<Users />}
           value={stats.replies}
           change={stats.replyChange}
-          detail="in your tone"
+          detail=""
         />
         <Metric
           title="Conversion rate"
@@ -1273,21 +1273,18 @@ function CommandView({
           value={stats.replyRate}
           format="percent"
           change="+4.2%"
+          detail=""
           tone="coral"
         />
         <Metric
           title="Needs review"
           icon={<ListChecks />}
           value={reviewCount}
-          detail="ready to approve"
+          detail=""
         />
       </div>
 
-      <Panel
-        title="Reply cadence"
-        subtitle="Sent and queued replies · last 7 days"
-        className="gd-command-chart"
-      >
+      <Panel title="Reply cadence" className="gd-command-chart">
         <StackChart
           items={replyActivity.map((item) => ({
             label: item.label,
@@ -1320,7 +1317,7 @@ function CommandView({
             <span>24 safe daily cap</span>
           </div>
         </Panel>
-        <Panel title="Approval queue" subtitle="Help-first replies in your style" className="gd-approvals">
+        <Panel title="Approval queue" className="gd-approvals">
           <div className="gd-approval-content">
             <span className="gd-list-icon">
               <ShieldCheck aria-hidden="true" />
@@ -1382,11 +1379,9 @@ function AnalyticsMetrics({ period, trend }: { period: Period; trend?: boolean }
 function AnalyticsView({
   period,
   type,
-  download,
 }: {
   period: Period;
   type: "trends" | "metrics";
-  download: () => void;
 }) {
   const stats = analytics[period];
   const trend = type === "trends";
@@ -1396,11 +1391,6 @@ function AnalyticsView({
       <div className="gd-analytics-grid">
         <Panel
           title={trend ? "Waitlist signups vs app downloads" : "Conversions by platform"}
-          subtitle={
-            trend
-              ? "Verified conversions attributed to Norva replies"
-              : "Reddit vs X & LinkedIn across the selected period"
-          }
           action={
             trend && (
               <Legend
@@ -1436,31 +1426,7 @@ function AnalyticsView({
           <PlatformMixChart mix={stats.platforms} total={stats.conversions} />
         </Panel>
       </div>
-      {trend ? (
-        <Panel title="Attribution snapshot" className="gd-statement">
-          <div className="gd-approval-content">
-            <span className="gd-list-icon">
-              <Clock3 aria-hidden="true" />
-            </span>
-            <div>
-              <strong>Waitlist &amp; app download report</strong>
-              <small>
-                {period} · {stats.axis[0]} to {stats.axis.at(-1)}
-              </small>
-            </div>
-            <button
-              type="button"
-              className="gd-icon-button"
-              aria-label="Download attribution CSV"
-              onClick={download}
-            >
-              <Download aria-hidden="true" />
-            </button>
-          </div>
-        </Panel>
-      ) : (
-        <Activity />
-      )}
+      {!trend && <Activity />}
     </div>
   );
 }
@@ -1489,14 +1455,13 @@ function OperationsView({
   return (
     <div className="gd-analytics">
       <div className="gd-metric-grid">
-        <Metric title="Conversions" icon={<Sparkles />} value={41} detail="last 7 days" tone="teal" />
-        <Metric title="Active threads" icon={<Zap />} value={work.length} detail="in your queue" />
-        <Metric title="Needs approval" icon={<ListChecks />} value={review} detail="1-click approve" />
-        <Metric title="Platforms" icon={<ShieldCheck />} value={tools} detail="Reddit · X · LinkedIn" />
+        <Metric title="Conversions" icon={<Sparkles />} value={41} detail="" tone="teal" />
+        <Metric title="Active threads" icon={<Zap />} value={work.length} detail="" />
+        <Metric title="Needs approval" icon={<ListChecks />} value={review} detail="" />
+        <Metric title="Platforms" icon={<ShieldCheck />} value={tools} detail="" />
       </div>
       <Panel
         title="Approval queue"
-        subtitle="Click any card to inspect the draft and approve or schedule it."
         className="gd-board"
         action={
           <label className="gd-filter">
@@ -2014,11 +1979,11 @@ export function GlassyDashboard({
                       ))}
                     </div>
                   )}
-                  {(view === "operations" || view === "trends") && (
+                  {view === "trends" && (
                     <button
                       type="button"
                       className="gd-primary gd-export"
-                      onClick={view === "operations" ? downloadWork : downloadReport}
+                      onClick={downloadReport}
                     >
                       <ArrowDownToLine aria-hidden="true" />
                       Export CSV
@@ -2072,7 +2037,7 @@ export function GlassyDashboard({
                   <CommandView period={period} open={selectView} reviewCount={reviewCount} />
                 )}
                 {(view === "trends" || view === "metrics") && (
-                  <AnalyticsView period={period} type={view} download={downloadReport} />
+                  <AnalyticsView period={period} type={view} />
                 )}
                 {view === "operations" && <OperationsView work={work} inspect={inspect} />}
               </div>
@@ -2080,11 +2045,6 @@ export function GlassyDashboard({
           </main>
           <Dock active={active} select={selectView} />
         </div>
-
-        <footer className="gd-footer">
-          <span>Norva · 90m calm pacing</span>
-          <span>Preview workspace</span>
-        </footer>
       </div>
 
       {modal === "search" && (
