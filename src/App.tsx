@@ -69,7 +69,7 @@ export function App() {
   return (
     <div className="relative min-h-screen bg-[#FAF9F7] text-[#17171C]">
       <Background />
-      {!isAppRoute && <Navbar currentPath={currentPath} onNavigate={navigate} />}
+      <Navbar currentPath={currentPath} onNavigate={navigate} />
       <main className="relative z-10">
         {currentPath === '/admin' ? (
           <AdminPage onNavigateHome={() => navigate('/')} />

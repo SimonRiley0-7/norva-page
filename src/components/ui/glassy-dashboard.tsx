@@ -40,7 +40,6 @@ import {
 } from "lucide-react";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
-import "@fontsource-variable/manrope";
 
 export interface GlassyDashboardProps {
   workspaceName?: string;
@@ -87,13 +86,20 @@ const dashboardStyles = `
   position: relative;
   isolation: isolate;
   min-block-size: 100svh;
-  background: #f5f2fc;
+  background: transparent;
   color: var(--gd-ink);
   color-scheme: light;
-  font-family: "Manrope Variable", "Switzer", system-ui, sans-serif;
+  font-family: 'Switzer', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', sans-serif;
   font-size: 13px;
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+.gd-serif {
+  font-family: 'Instrument Serif', Georgia, serif !important;
+  font-style: italic;
+  font-weight: 400 !important;
+  color: var(--gd-coral);
+  letter-spacing: -0.01em !important;
 }
 .gd-app[data-theme="dark"] {
   --gd-ink: #f6f5fb;
@@ -155,9 +161,9 @@ const dashboardStyles = `
     linear-gradient(145deg, #0d1021 0%, #090b14 100%);
 }
 .gd-surround {
-  inline-size: min(calc(100% - 100px), 1380px);
+  inline-size: min(calc(100% - 100px), 1320px);
   margin-inline: auto;
-  padding-block: 22px 12px;
+  padding-block: 96px 24px;
 }
 .gd-top, .gd-dock {
   border: 1px solid var(--gd-rim);
@@ -266,10 +272,10 @@ const dashboardStyles = `
   margin-block-end: 20px;
 }
 .gd-view-head h1 {
-  font-size: clamp(28px, 3.2vw, 44px);
-  font-weight: 740;
-  line-height: 1.05;
-  letter-spacing: -.045em;
+  font-size: clamp(30px, 3.2vw, 44px);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -.025em;
 }
 .gd-view-head p { color: var(--gd-muted); font-size: 13px; margin-block-start: 6px; }
 .gd-view-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
@@ -555,7 +561,7 @@ const dashboardStyles = `
   .gd-command-grid > .gd-activity { grid-column: 1 / -1; }
 }
 @media (max-width: 760px) {
-  .gd-surround { padding-top: 11px; padding-bottom: calc(73px + env(safe-area-inset-bottom)); inline-size: calc(100% - 24px); }
+  .gd-surround { padding-top: 84px; padding-bottom: calc(73px + env(safe-area-inset-bottom)); inline-size: calc(100% - 24px); }
   .gd-top { grid-template-columns: minmax(0, 1fr) auto; padding: 7px 9px; gap: 6px 12px; border-radius: 21px; }
   .gd-brand { padding-inline-start: 3px; }
   .gd-ask { grid-area: 2 / 1 / 3 / -1; min-block-size: 41px; }
@@ -1978,75 +1984,19 @@ export function GlassyDashboard({
       style={{ "--gd-panel-frost": Math.max(0, Math.min(36, panelFrost)) + "px" } as CSSProperties}
     >
       <style>{dashboardStyles}</style>
-      <div className="gd-aurora-bg" aria-hidden="true" />
       <div className="gd-surround">
-        <header className="gd-top">
-          <a href="/" className="gd-brand">
-            <span className="gd-logo" aria-hidden="true">
-              <img src="/logo.png" alt="Norva" style={{ width: 20, height: 20, objectFit: "contain" }} />
-            </span>
-            <div>
-              <strong>{workspaceName}</strong>
-              <small>Private Beta</small>
-            </div>
-          </a>
-
-          <button
-            type="button"
-            className="gd-ask"
-            aria-label={"Search " + workspaceName + " views"}
-            onClick={() => setModal("search")}
-          >
-            <span className="gd-orb" aria-hidden="true" />
-            <span className="gd-prompt" key={view}>
-              {current.prompt}
-            </span>
-            <Search aria-hidden="true" className="gd-ask-search" />
-          </button>
-
-          <div className="gd-top-actions">
-            {userName && (
-              <button
-                type="button"
-                className="gd-user-pill"
-                onClick={() => setModal("account")}
-                aria-label="Account details"
-              >
-                <span className="gd-user-avatar">{firstInitial}</span>
-                <span>{userName.split(" ")[0]}</span>
-              </button>
-            )}
-            <button
-              title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-              type="button"
-              className="gd-icon-button"
-              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-              onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            >
-              {theme === "light" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-            </button>
-            <button
-              type="button"
-              className="gd-icon-button gd-notices"
-              aria-label="Notifications"
-              onClick={() => {
-                setReadNotices(true);
-                setModal("notifications");
-              }}
-            >
-              <Bell aria-hidden="true" />
-              {!readNotices && reviewCount > 0 && <i aria-hidden="true" />}
-            </button>
-          </div>
-        </header>
-
         <div className="gd-stage-wrap">
           <Dock active={active} side select={selectView} />
           <main className="gd-stage">
             <div className="gd-stage-scroll" ref={scrollArea}>
               <header className="gd-view-head">
                 <div>
-                  <h1>{current.label}</h1>
+                  <h1>
+                    {current.label.split(" ").slice(0, -1).join(" ") || current.label}{" "}
+                    {current.label.includes(" ") && (
+                      <span className="gd-serif">{current.label.split(" ").slice(-1)[0]}</span>
+                    )}
+                  </h1>
                   <p>{current.description}</p>
                 </div>
                 <div className="gd-view-actions">
@@ -2072,6 +2022,46 @@ export function GlassyDashboard({
                     >
                       <ArrowDownToLine aria-hidden="true" />
                       Export CSV
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="gd-icon-button"
+                    aria-label={"Search " + workspaceName + " views"}
+                    onClick={() => setModal("search")}
+                  >
+                    <Search aria-hidden="true" />
+                  </button>
+                  <button
+                    title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+                    type="button"
+                    className="gd-icon-button"
+                    aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+                    onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+                  >
+                    {theme === "light" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
+                    className="gd-icon-button gd-notices"
+                    aria-label="Notifications"
+                    onClick={() => {
+                      setReadNotices(true);
+                      setModal("notifications");
+                    }}
+                  >
+                    <Bell aria-hidden="true" />
+                    {!readNotices && reviewCount > 0 && <i aria-hidden="true" />}
+                  </button>
+                  {userName && (
+                    <button
+                      type="button"
+                      className="gd-user-pill"
+                      onClick={() => setModal("account")}
+                      aria-label="Account details"
+                    >
+                      <span className="gd-user-avatar">{firstInitial}</span>
+                      <span>{userName.split(" ")[0]}</span>
                     </button>
                   )}
                 </div>
