@@ -1074,7 +1074,7 @@ function Panel({
   );
 }
 
-type View = "command" | "trends" | "metrics" | "operations";
+type View = "command" | "trends" | "metrics" | "operations" | "account";
 
 type MetricProps = {
   title: string;
@@ -1568,7 +1568,17 @@ const views = [
     description: "",
     prompt: "Which replies are waiting?",
   },
+  {
+    id: "account",
+    label: "Account Settings",
+    short: "Account",
+    icon: User,
+    description: "",
+    prompt: "Manage your profile and setup.",
+  },
 ] as const;
+
+const dockViews = views.slice(0, 4);
 
 const routeOrder: View[] = views.map((view) => view.id);
 
@@ -1608,7 +1618,10 @@ function Dock({
     if (!container || !indicator) return;
     const adjust = () => {
       const current = container.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!current) return;
+      if (!current) {
+        indicator.dataset.ready = "false";
+        return;
+      }
       indicator.style.width = `${current.offsetWidth}px`;
       indicator.style.height = `${current.offsetHeight}px`;
       indicator.style.transform = `translate(${current.offsetLeft}px, ${current.offsetTop}px)`;
@@ -1634,7 +1647,7 @@ function Dock({
       aria-label={side ? "Workspace shortcuts" : "Workspace views"}
     >
       <span ref={marker} className="gd-dock-indicator" aria-hidden="true" />
-      {views.map(({ id, label, short, icon: Icon }) => (
+      {dockViews.map(({ id, label, short, icon: Icon }) => (
         <a
           href={`#${id}`}
           key={id}
@@ -1760,7 +1773,7 @@ function QuickActions({
   );
 }
 
-type Modal = "search" | "notifications" | "account" | { itemId: string } | null;
+type Modal = "search" | "notifications" | { itemId: string } | null;
 
 export function GlassyDashboard({
   workspaceName = "Norva",
@@ -1969,7 +1982,7 @@ export function GlassyDashboard({
                   {current.description && <p>{current.description}</p>}
                 </div>
                 <div className="gd-view-actions">
-                  {view !== "operations" && (
+                  {view !== "operations" && view !== "account" && (
                     <div className="gd-period" role="group" aria-label="Reporting period">
                       {periods.map((item) => (
                         <button
@@ -2026,8 +2039,9 @@ export function GlassyDashboard({
                     <button
                       type="button"
                       className="gd-user-pill"
-                      onClick={() => setModal("account")}
+                      onClick={() => selectView(view === "account" ? "command" : "account")}
                       aria-label="Account details"
+                      aria-pressed={view === "account"}
                     >
                       <span className="gd-user-avatar">{firstInitial}</span>
                       <span>{userName.split(" ")[0]}</span>
@@ -2044,6 +2058,82 @@ export function GlassyDashboard({
                   <AnalyticsView period={period} type={view} />
                 )}
                 {view === "operations" && <OperationsView work={work} inspect={inspect} />}
+                {view === "account" && (
+                  <div className="gd-analytics-grid" data-gd-enter>
+                    <Panel title="Profile" className="gd-panel">
+                      <dl className="gd-work-facts" style={{ gridTemplateColumns: "1fr" }}>
+                        <div>
+                          <dt>Name</dt>
+                          <dd>{userName || "Founder"}</dd>
+                        </div>
+                        <div>
+                          <dt>Email</dt>
+                          <dd>{userEmail || "—"}</dd>
+                        </div>
+                        <div>
+                          <dt>Auth Provider</dt>
+                          <dd>{authProvider || "EMAIL"}</dd>
+                        </div>
+                      </dl>
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        {onEditName && (
+                          <button
+                            type="button"
+                            className="gd-secondary"
+                            onClick={onEditName}
+                          >
+                            <User aria-hidden="true" />
+                            Edit Name
+                          </button>
+                        )}
+                        {onSignOut && (
+                          <button
+                            type="button"
+                            className="gd-primary"
+                            onClick={onSignOut}
+                          >
+                            <LogOut aria-hidden="true" />
+                            Sign Out
+                          </button>
+                        )}
+                      </div>
+                    </Panel>
+
+                    <Panel title="Workspace Setup" className="gd-panel">
+                      <div style={{ display: "grid", gap: 12 }}>
+                        <div className="gd-streams" style={{ flexDirection: "column", gap: 8, padding: 12 }}>
+                          <div style={{ border: 0, padding: 0 }}>
+                            <span>Active Workspace</span>
+                            <strong>{workspaceName}</strong>
+                          </div>
+                          <div style={{ border: 0, padding: 0 }}>
+                            <span>Reply Pacing</span>
+                            <strong>Safe Pace (90m)</strong>
+                          </div>
+                        </div>
+                        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                          {onReopenOnboarding && (
+                            <button
+                              type="button"
+                              className="gd-secondary"
+                              onClick={onReopenOnboarding}
+                            >
+                              <Sparkles aria-hidden="true" />
+                              Setup Wizard
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="gd-secondary"
+                            onClick={() => selectView("command")}
+                          >
+                            Back to Command Center
+                          </button>
+                        </div>
+                      </div>
+                    </Panel>
+                  </div>
+                )}
               </div>
             </div>
           </main>
@@ -2079,66 +2169,6 @@ export function GlassyDashboard({
               ))}
             {reviewCount === 0 && (
               <p className="gd-empty">You’re all caught up.</p>
-            )}
-          </div>
-        </Dialog>
-      )}
-
-      {modal === "account" && (
-        <Dialog title="Account" close={close}>
-          <dl className="gd-work-facts">
-            <div>
-              <dt>Name</dt>
-              <dd>{userName || "Founder"}</dd>
-            </div>
-            <div>
-              <dt>Email</dt>
-              <dd style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{userEmail || "—"}</dd>
-            </div>
-            <div>
-              <dt>Provider</dt>
-              <dd>{authProvider || "EMAIL"}</dd>
-            </div>
-          </dl>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            {onEditName && (
-              <button
-                type="button"
-                className="gd-secondary"
-                onClick={() => {
-                  close();
-                  onEditName();
-                }}
-              >
-                <User aria-hidden="true" />
-                Edit Name
-              </button>
-            )}
-            {onReopenOnboarding && (
-              <button
-                type="button"
-                className="gd-secondary"
-                onClick={() => {
-                  close();
-                  onReopenOnboarding();
-                }}
-              >
-                <Sparkles aria-hidden="true" />
-                Setup Wizard
-              </button>
-            )}
-            {onSignOut && (
-              <button
-                type="button"
-                className="gd-primary"
-                onClick={() => {
-                  close();
-                  onSignOut();
-                }}
-              >
-                <LogOut aria-hidden="true" />
-                Sign Out
-              </button>
             )}
           </div>
         </Dialog>
