@@ -18,9 +18,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  if (!isSmtpConfigured()) {
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const hasSupabase = Boolean(supabaseUrl && serviceKey);
+  const hasSmtp = isSmtpConfigured();
+
+  if (!hasSupabase && !hasSmtp) {
     return res.status(503).json({
-      error: 'Email service is not configured yet. Please email hello@meetnorva.com directly.',
+      error: 'Contact service is not configured yet. Please email hello@meetnorva.com directly.',
     });
   }
 
@@ -33,15 +38,37 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Please fill out your name, valid email, and message.' });
   }
 
-  try {
-    await sendMail({
-      subject: `[Norva Contact] Message from ${name}`,
-      replyTo: email,
-      text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
+  if (hasSupabase) {
+    const dbRes = await fetch(`${supabaseUrl}/rest/v1/contact_messages`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey!,
+        Authorization: `Bearer ${serviceKey!}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal',
+      },
+      body: JSON.stringify({ name, email, message }),
     });
-    return res.status(200).json({ ok: true });
-  } catch (err) {
-    console.error('Contact SMTP error:', err);
-    return res.status(502).json({ error: 'Failed to send message. Please try again.' });
+
+    if (!dbRes.ok && !hasSmtp) {
+      return res.status(502).json({ error: 'Could not save your message right now.' });
+    }
   }
+
+  if (hasSmtp) {
+    try {
+      await sendMail({
+        subject: `[Norva Contact] Message from ${name}`,
+        replyTo: email,
+        text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
+      });
+    } catch (err) {
+      console.error('Contact SMTP error:', err);
+      if (!hasSupabase) {
+        return res.status(502).json({ error: 'Failed to send message. Please try again.' });
+      }
+    }
+  }
+
+  return res.status(200).json({ ok: true });
 }

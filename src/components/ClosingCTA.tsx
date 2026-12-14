@@ -11,7 +11,7 @@ export function ClosingCTA() {
   const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
 
   const [productUrl, setProductUrl] = useState('');
-  const [goal, setGoal] = useState<'waitlist' | 'downloads'>('waitlist');
+  const [goal, setGoal] = useState('Waitlist Signups');
   const [savingDetails, setSavingDetails] = useState(false);
   const [detailsSaved, setDetailsSaved] = useState(false);
 
@@ -76,7 +76,7 @@ export function ClosingCTA() {
         body: JSON.stringify({
           email: email.trim(),
           product_url: productUrl.trim() || null,
-          goal,
+          goal: goal.trim() || null,
         }),
       }).catch(() => {});
       setDetailsSaved(true);
@@ -171,45 +171,43 @@ export function ClosingCTA() {
                         </div>
                       </div>
 
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                          <label className="mb-1.5 block text-[12px] font-medium text-[#5A5A66]">
-                            Primary Goal
-                          </label>
-                          <div className="inline-flex rounded-full border border-black/[0.07] bg-[#FAF9F7] p-1">
+                      <div>
+                        <label className="mb-1.5 block text-[12px] font-medium text-[#5A5A66]">
+                          Primary Goal <span className="text-[#8E8E98]">(pick or type your own)</span>
+                        </label>
+                        <div className="mb-2 flex flex-wrap gap-1.5">
+                          {['Waitlist Signups', 'App Downloads'].map((preset) => (
                             <button
+                              key={preset}
                               type="button"
-                              onClick={() => setGoal('waitlist')}
-                              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
-                                goal === 'waitlist'
-                                  ? 'bg-white text-[#17171C] shadow-xs'
-                                  : 'text-[#5A5A66] hover:text-[#17171C]'
+                              onClick={() => setGoal(preset)}
+                              className={`cursor-pointer rounded-full px-3 py-1 text-[12px] font-medium transition-all ${
+                                goal === preset
+                                  ? 'bg-[#17171C] text-white'
+                                  : 'border border-black/[0.08] bg-[#FAF9F7] text-[#5A5A66] hover:text-[#17171C]'
                               }`}
                             >
-                              Waitlist Signups
+                              {preset}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setGoal('downloads')}
-                              className={`cursor-pointer rounded-full px-3.5 py-1.5 text-[12.5px] font-medium transition-all ${
-                                goal === 'downloads'
-                                  ? 'bg-white text-[#17171C] shadow-xs'
-                                  : 'text-[#5A5A66] hover:text-[#17171C]'
-                              }`}
-                            >
-                              App Downloads
-                            </button>
-                          </div>
+                          ))}
                         </div>
-
-                        <button
-                          type="submit"
-                          disabled={savingDetails}
-                          className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#17171C] px-5 py-2.5 text-[13px] font-medium text-white transition-all hover:bg-black disabled:opacity-60 sm:w-auto"
-                        >
-                          <span>{savingDetails ? 'Saving...' : 'Save Details'}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </button>
+                        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                          <input
+                            type="text"
+                            value={goal}
+                            onChange={(e) => setGoal(e.target.value)}
+                            placeholder="e.g. Waitlist Signups, Mac .dmg downloads, Beta feedback..."
+                            className="flex-1 rounded-xl border border-black/[0.08] bg-[#FAF9F7] px-3.5 py-2.5 text-[13.5px] text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:bg-white focus:outline-none"
+                          />
+                          <button
+                            type="submit"
+                            disabled={savingDetails}
+                            className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[#17171C] px-5 py-2.5 text-[13px] font-medium text-white transition-all hover:bg-black disabled:opacity-60 sm:w-auto"
+                          >
+                            <span>{savingDetails ? 'Saving...' : 'Save Details'}</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </form>
                   )}
