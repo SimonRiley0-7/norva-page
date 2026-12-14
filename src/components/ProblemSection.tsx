@@ -70,7 +70,7 @@ export function ProblemSection() {
                   key={tool.id}
                   type="button"
                   onClick={() => setActiveTab(tool.id)}
-                  className={`relative flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium whitespace-nowrap transition-all duration-200 sm:px-5 sm:py-2.5 sm:text-[13.5px] ${
+                  className={`relative flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-[12px] font-medium whitespace-nowrap transition-all duration-200 sm:gap-2 sm:px-5 sm:py-2.5 sm:text-[13.5px] ${
                     isActive ? 'text-[#111116]' : 'text-[#6B6B78] hover:text-[#111116]'
                   }`}
                 >

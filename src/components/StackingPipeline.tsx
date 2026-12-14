@@ -4,7 +4,7 @@ export function StackingPipeline() {
   const cards = [
     {
       title: 'Learns your Voice DNA',
-      topOffset: 'top-20',
+      topOffset: 'md:sticky md:top-20',
       content: (
         <div className="rounded-2xl border border-black/[0.06] bg-[#FAF9F7] p-5">
           <div className="flex items-center justify-between border-b border-black/[0.06] pb-3">
@@ -43,7 +43,7 @@ export function StackingPipeline() {
     },
     {
       title: 'Finds threads & checks rules',
-      topOffset: 'top-24',
+      topOffset: 'md:sticky md:top-24',
       content: (
         <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#FAF9F7]">
           <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-2.5 font-mono text-[11px] font-semibold tracking-wider text-[#8E8E98] uppercase">
@@ -72,7 +72,7 @@ export function StackingPipeline() {
     },
     {
       title: 'Answers first, never sounds like AI',
-      topOffset: 'top-28',
+      topOffset: 'md:sticky md:top-28',
       content: (
         <div className="rounded-2xl border border-black/[0.06] bg-[#FAF9F7] p-5">
           <div className="flex items-center justify-between border-b border-black/[0.06] pb-2.5 text-xs">
@@ -96,7 +96,7 @@ export function StackingPipeline() {
     },
     {
       title: 'Tracks real signups & downloads',
-      topOffset: 'top-32',
+      topOffset: 'md:sticky md:top-32',
       content: (
         <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#FAF9F7]">
           <div className="grid grid-cols-12 border-b border-black/[0.06] px-4 py-2.5 font-mono text-[11px] font-semibold tracking-wider text-[#8E8E98] uppercase">
@@ -147,11 +147,11 @@ export function StackingPipeline() {
           </h2>
         </div>
 
-        <div className="space-y-8">
+        <div className="space-y-5 md:space-y-8">
           {cards.map((card) => (
             <div
               key={card.title}
-              className={`liquid-glass-card sticky ${card.topOffset} rounded-[28px] p-6 sm:p-8`}
+              className={`liquid-glass-card ${card.topOffset} rounded-[24px] p-5 sm:rounded-[28px] sm:p-8`}
             >
               <div className="grid items-center gap-6 md:grid-cols-12">
                 <div className="md:col-span-5">

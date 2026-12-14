@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Menu, X } from 'lucide-react';
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -10,16 +12,31 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  const scrollToBeta = () => {
+    setMobileOpen(false);
+    document.getElementById('beta-waitlist')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => document.getElementById('beta-email-input')?.focus(), 450);
+  };
+
+  const navLinks = [
+    { label: 'How it Works', href: '#how-it-works' },
+    { label: 'Features', href: '#capabilities' },
+    { label: 'Workflows', href: '#workflows' },
+    { label: 'FAQ', href: '#faq' },
+  ];
+
   return (
     <header
-      className={`fixed top-0 right-0 left-0 z-50 transition-all duration-300 ${scrolled ? 'px-3 py-2.5 sm:px-6 sm:py-3' : 'bg-transparent px-3 py-4 sm:px-6 sm:py-5'
-        }`}
+      className={`fixed top-0 right-0 left-0 z-50 transition-all duration-300 ${
+        scrolled ? 'px-3 py-2.5 sm:px-6 sm:py-3' : 'bg-transparent px-3 py-3.5 sm:px-6 sm:py-5'
+      }`}
     >
       <div
-        className={`mx-auto flex max-w-[1240px] items-center justify-between px-4 transition-all duration-300 sm:px-7 ${scrolled
-          ? 'rounded-full border border-white/90 bg-white/85 py-2.5 shadow-[0_12px_32px_-8px_rgba(23,23,28,0.08),inset_0_1px_1px_rgba(255,255,255,1)] backdrop-blur-2xl'
-          : 'py-1'
-          }`}
+        className={`mx-auto flex max-w-[1240px] items-center justify-between px-4 transition-all duration-300 sm:px-7 ${
+          scrolled
+            ? 'rounded-full border border-white/90 bg-white/85 py-2.5 shadow-[0_12px_32px_-8px_rgba(23,23,28,0.08),inset_0_1px_1px_rgba(255,255,255,1)] backdrop-blur-2xl'
+            : 'py-1'
+        }`}
       >
         {/* Norva Logo Lockup (logo.png only, no cactus) */}
         <a href="#" className="group flex shrink-0 items-center gap-2.5 select-none">
@@ -30,43 +47,68 @@ export function Navbar() {
             height={28}
             className="h-7 w-7 rounded-md object-contain transition-transform group-hover:scale-105"
           />
-          <span className="text-[17px] font-semibold tracking-tight text-[#17171C]">
-            Norva
-          </span>
+          <span className="text-[17px] font-semibold tracking-tight text-[#17171C]">Norva</span>
         </a>
 
-        {/* Center Navigation */}
+        {/* Center Navigation (Desktop) */}
         <nav className="hidden items-center gap-8 text-[14px] font-medium text-[#5A5A66] md:flex">
-          <a href="#how-it-works" className="transition-colors hover:text-[#17171C]">
-            How it Works
-          </a>
-          <a href="#capabilities" className="transition-colors hover:text-[#17171C]">
-            Features
-          </a>
-          <a href="#workflows" className="transition-colors hover:text-[#17171C]">
-            Workflows
-          </a>
-          <a href="#faq" className="transition-colors hover:text-[#17171C]">
-            FAQ
-          </a>
+          {navLinks.map((link) => (
+            <a key={link.href} href={link.href} className="transition-colors hover:text-[#17171C]">
+              {link.label}
+            </a>
+          ))}
         </nav>
 
-        {/* Right CTA */}
-        <div className="flex items-center gap-3">
+        {/* Right CTA + Mobile Menu Button */}
+        <div className="flex items-center gap-2">
           <a
             href="#beta-waitlist"
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById('beta-waitlist')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              setTimeout(() => document.getElementById('beta-email-input')?.focus(), 450);
+              scrollToBeta();
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-4 py-2 text-[13.5px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
           >
             Join Beta
             <ArrowRight className="h-3.5 w-3.5" />
           </a>
+
+          <button
+            type="button"
+            aria-label="Toggle navigation menu"
+            onClick={() => setMobileOpen((v) => !v)}
+            className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-black/[0.08] bg-white/80 text-[#17171C] backdrop-blur-md md:hidden"
+          >
+            {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
       </div>
+
+      {/* Mobile / Tablet Dropdown Menu */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="liquid-glass-card mx-auto mt-2 max-w-[1240px] rounded-2xl p-3 md:hidden"
+          >
+            <nav className="flex flex-col gap-1">
+              {navLinks.map((link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium text-[#17171C] transition-colors hover:bg-black/[0.04]"
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

@@ -131,7 +131,7 @@ export function ClosingCTA() {
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#17171C] px-5 py-3 text-[14px] font-medium text-white transition-all hover:bg-black disabled:opacity-60 sm:rounded-full"
+                    className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#17171C] px-5 py-3 text-[14px] font-medium text-white transition-all hover:bg-black disabled:opacity-60 sm:w-auto sm:rounded-full"
                   >
                     {submitting ? (
                       <>

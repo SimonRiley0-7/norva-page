@@ -66,12 +66,12 @@ export function Hero() {
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.24, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-              className="mb-6 flex flex-wrap items-center gap-3"
+              className="mb-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center"
             >
               <button
                 type="button"
                 onClick={scrollToBeta}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 py-3.5 text-[14.5px] font-medium text-white shadow-lg shadow-black/10 transition-all hover:bg-black active:scale-[0.98]"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 py-3.5 text-[14.5px] font-medium text-white shadow-lg shadow-black/10 transition-all hover:bg-black active:scale-[0.98] sm:w-auto"
               >
                 <span>Join Beta Waitlist</span>
                 <ArrowRight className="h-4 w-4" />
@@ -80,7 +80,7 @@ export function Hero() {
               <button
                 type="button"
                 onClick={scrollToHowItWorks}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E8E6E1] bg-white/80 px-5 py-3.5 text-[14.5px] font-medium text-[#17171C] backdrop-blur-md transition-all hover:bg-white active:scale-[0.98]"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-[#E8E6E1] bg-white/80 px-5 py-3.5 text-[14.5px] font-medium text-[#17171C] backdrop-blur-md transition-all hover:bg-white active:scale-[0.98] sm:w-auto"
               >
                 <span>See How It Works</span>
               </button>
