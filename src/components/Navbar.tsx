@@ -38,7 +38,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
     >
       <div
         className={`mx-auto flex max-w-[1240px] items-center justify-between px-4 transition-all duration-300 sm:px-7 ${
-          scrolled
+          scrolled || currentPath === '/login'
             ? 'rounded-full border border-white/90 bg-white/85 py-2.5 shadow-[0_12px_32px_-8px_rgba(23,23,28,0.08),inset_0_1px_1px_rgba(255,255,255,1)] backdrop-blur-2xl'
             : 'py-1'
         }`}
