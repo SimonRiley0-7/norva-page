@@ -86,7 +86,7 @@ export function ExamplesPage({ onJoinBeta }: ExamplesPageProps) {
 
                 <div className="rounded-2xl border border-black/[0.06] bg-white/75 p-4">
                   <div className="font-mono text-[10.5px] font-semibold tracking-wider text-[#7B5CF0] uppercase">
-                    Founder Voice DNA
+                    Founder Messaging Style
                   </div>
                   <p className="mt-1 text-[13px] text-[#5A5A66]">{ex.voiceDna}</p>
                 </div>

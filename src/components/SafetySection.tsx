@@ -10,7 +10,7 @@ const productCards: CardItem[] = [
     imgSrc:
       'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=80',
     icon: <Sparkles size={20} />,
-    tag: 'Your Voice',
+    tag: 'How You Talk',
   },
   {
     id: 'qa-first',

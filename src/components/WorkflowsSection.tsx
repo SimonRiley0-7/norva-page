@@ -4,11 +4,11 @@ import { CoverflowCarousel } from '@/components/ui/coverflow-carousel';
 const WORKFLOW_SLIDES = [
   {
     src: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=900&q=80',
-    alt: 'Voice DNA Onboarding',
-    app: 'Voice DNA Engine',
+    alt: 'Messaging Style Onboarding',
+    app: 'Writing Style Engine',
     tag: 'Step 01 · Style Fingerprint',
     badge: 'Zero Fact Leakage',
-    title: 'Product & Voice Onboarding',
+    title: 'Product & Messaging Style',
     subtitle: 'Ingests verified key_facts + Reddit comments, WhatsApp .txt, or X tweets.js archive.',
   },
   {

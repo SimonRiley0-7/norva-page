@@ -27,7 +27,7 @@ export function TermsPage() {
           <div>
             <h2 className="mb-2 text-lg font-semibold text-[#17171C]">2. What Norva Does</h2>
             <p>
-              Norva provides AI-assisted customer discovery, Voice DNA style matching, Q&amp;A reply
+              Norva provides AI-assisted customer discovery, messaging style matching, Q&amp;A reply
               drafting, and conversion attribution for founders.
             </p>
           </div>

@@ -6,10 +6,10 @@ export function IntentToActionSection() {
     {
       step: 'Step 01',
       title: 'Tell Norva about your product',
-      content: 'Share your product details and let Norva learn your natural writing voice from past posts or chats.',
+      content: 'Share your product details and let Norva learn how you talk from your past messages and posts.',
       image:
         'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop',
-      badge: 'Your Voice DNA',
+      badge: 'Your Writing Style',
       metric: 'Sounds like you',
     },
     {
@@ -24,7 +24,7 @@ export function IntentToActionSection() {
     {
       step: 'Step 03',
       title: 'Answer real questions first',
-      content: 'Norva checks community rules, drafts a helpful Q&A reply in your voice, and waits for your 1-click approval.',
+      content: 'Norva checks community rules, drafts a helpful Q&A reply the way you talk, and waits for your 1-click approval.',
       image:
         'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1200&auto=format&fit=crop',
       badge: 'Human-First Q&A',
@@ -59,7 +59,7 @@ export function IntentToActionSection() {
           </h2>
 
           <p className="text-[17px] leading-relaxed text-[#5A5A66] sm:text-[18px]">
-            No spam blasts, no fake engagement—just helpful answers in your own voice that bring
+            No spam blasts, no fake engagement—just helpful answers written the way you actually talk that bring
             real waitlist signups and app downloads.
           </p>
         </div>

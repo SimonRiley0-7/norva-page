@@ -3,13 +3,13 @@ import { CheckCircle2, Sparkles } from 'lucide-react';
 export function StackingPipeline() {
   const cards = [
     {
-      title: 'Learns your Voice DNA',
+      title: 'Learns how you talk from messages',
       topOffset: 'md:sticky md:top-20',
       content: (
         <div className="rounded-2xl border border-black/[0.06] bg-[#FAF9F7] p-5">
           <div className="flex items-center justify-between border-b border-black/[0.06] pb-3">
             <div>
-              <div className="text-sm font-semibold text-[#17171C]">Voice DNA Extractor</div>
+              <div className="text-sm font-semibold text-[#17171C]">Messaging Style Extractor</div>
               <div className="text-xs text-[#5A5A66]">
                 Compiles an abstract style summary without leaking off-topic facts
               </div>

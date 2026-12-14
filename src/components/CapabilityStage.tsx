@@ -6,7 +6,7 @@ import GlassFolder from './ui/glass-folder-cards';
 const AGENT_FEED: NotificationItem[] = [
   {
     id: 1,
-    app: 'YOUR VOICE',
+    app: 'YOUR STYLE',
     title: 'Learned How You Talk',
     message: 'Matched your natural phrasing from 30 past comments—short sentences, lowercase, zero hype.',
     time: 'just now',
@@ -28,7 +28,7 @@ const AGENT_FEED: NotificationItem[] = [
     id: 3,
     app: 'APPROVAL QUEUE',
     title: 'Helpful Q&A Reply Drafted',
-    message: 'Answers their question first in your voice, scheduled naturally 90m after your last reply.',
+    message: 'Answers their question first the way you talk, scheduled naturally 90m after your last reply.',
     time: '4m ago',
     color: '#3B82F6',
     icon: <MessageSquare className="h-5 w-5" />,
@@ -138,7 +138,7 @@ export function CapabilityStage() {
                 art="dusk"
                 width={260}
                 files={[
-                  { name: 'your_voice.dna', meta: 'Matches how you talk' },
+                  { name: 'writing_style.json', meta: 'Learned from your messages' },
                   { name: 'community_rules', meta: 'Respects every forum' },
                   { name: 'growth_results', meta: 'Signups & .dmg counts' },
                 ]}

@@ -118,7 +118,7 @@ export function ProblemSection() {
               With NORVA Growth Agent
             </span>
             <h3 className="mt-3 text-xl font-medium text-[#17171C]">
-              Matches your Voice DNA &amp; answers the thread first.
+              Matches how you talk in messages &amp; answers the thread first.
             </h3>
             <p className="mt-2 text-[14.5px] leading-relaxed text-[#5A5A66]">
               Checks subreddit link rules, spaces replies 90+ minutes apart, strips AI-slop, and

@@ -43,7 +43,7 @@ export function FAQSection() {
             Everything you need to know.
           </h2>
           <p className="text-[16px] leading-relaxed text-[#5A5A66]">
-            Clear answers about how Norva learns your voice, respects communities, and tracks real growth.
+            Clear answers about how Norva learns how you talk from messages, respects communities, and tracks real growth.
           </p>
         </div>
 

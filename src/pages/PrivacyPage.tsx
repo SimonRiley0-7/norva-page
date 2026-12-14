@@ -40,7 +40,7 @@ export function PrivacyPage() {
                 download link you provide.
               </li>
               <li>
-                <strong className="font-semibold text-[#17171C]">Voice DNA Samples (Optional):</strong>{' '}
+                <strong className="font-semibold text-[#17171C]">Writing Style Samples (Optional):</strong>{' '}
                 Text samples you explicitly upload or connect (such as WhatsApp <code className="font-mono text-xs">.txt</code> exports, X archive <code className="font-mono text-xs">tweets.js</code> exports, pasted samples, or public Reddit comments via official OAuth) used solely to model your writing style.
               </li>
               <li>
@@ -62,8 +62,8 @@ export function PrivacyPage() {
               <li>To generate replies that match your tone without fabricating product claims.</li>
               <li>To enforce platform rate limits, community rules, and human-approval workflows.</li>
               <li>
-                We never sell your data, and we never use one founder&apos;s private data or Voice
-                DNA to generate content for another user.
+                We never sell your data, and we never use one founder&apos;s private data or writing
+                style to generate content for another user.
               </li>
             </ul>
           </div>
@@ -77,7 +77,7 @@ export function PrivacyPage() {
                 All user data is strictly isolated per account (<code className="font-mono text-xs">user_id</code> access controls).
               </li>
               <li>
-                You can edit or delete your product profile, Voice DNA, uploaded exports, or entire
+                You can edit or delete your product profile, writing style, uploaded exports, or entire
                 account at any time.
               </li>
               <li>
