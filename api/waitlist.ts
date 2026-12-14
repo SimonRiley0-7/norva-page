@@ -13,8 +13,9 @@ interface VercelResponse extends ServerResponse {
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const rawSupabaseUrl = (process.env.SUPABASE_URL || '').trim();
+  const supabaseUrl = rawSupabaseUrl ? new URL(rawSupabaseUrl).origin : '';
+  const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   const hasSupabase = Boolean(supabaseUrl && serviceKey);
   const hasSmtp = isSmtpConfigured();
 
