@@ -48,6 +48,7 @@ export interface OnboardingData {
   pacing: 'conservative' | 'standard';
   tone: OnboardingTone;
   redditConnected: boolean;
+  xConnected?: boolean;
   pastedSamples: string;
   uploadedFileName: string;
   styleFingerprint?: StyleFingerprint;
@@ -173,6 +174,9 @@ export function OnboardingWizard({
   const [tone, setTone] = useState<OnboardingTone>(initialData?.tone || 'casual');
   const [redditConnected, setRedditConnected] = useState(
     initialData?.redditConnected || false,
+  );
+  const [xConnected, setXConnected] = useState(
+    initialData?.xConnected || false,
   );
   const [showPasteBox, setShowPasteBox] = useState(Boolean(initialData?.pastedSamples));
   const [pastedSamples, setPastedSamples] = useState(initialData?.pastedSamples || '');
@@ -353,6 +357,7 @@ export function OnboardingWizard({
       pacing,
       tone,
       redditConnected,
+      xConnected,
       pastedSamples: pastedSamples.trim(),
       uploadedFileName,
       styleFingerprint,
@@ -955,7 +960,7 @@ export function OnboardingWizard({
                 </span>
                 <h2 className="mt-1 text-[28px] leading-tight font-medium tracking-tight text-[#17171C] sm:text-[32px]">
                   Match your{' '}
-                  <span className="font-serif font-normal text-[#7B5CF0] italic">voice.</span>
+                  <span className="font-serif font-normal text-[#7B5CF0] italic">style.</span>
                 </h2>
 
                 <div className="mt-5 grid grid-cols-3 gap-2">
@@ -1014,6 +1019,19 @@ export function OnboardingWizard({
                   >
                     <RedditIcon className="h-3.5 w-3.5 text-[#FF4500]" />
                     <span>{redditConnected ? 'Reddit Synced' : 'Sync Reddit'}</span>
+                  </motion.button>
+
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    type="button"
+                    onClick={() => setXConnected((v) => !v)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${xConnected
+                      ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700'
+                      : 'border-[#E8E6E1] bg-white text-[#17171C]'
+                      }`}
+                  >
+                    <XIcon className="h-3.5 w-3.5 text-[#17171C]" />
+                    <span>{xConnected ? 'X Synced' : 'Sync X'}</span>
                   </motion.button>
 
                   <motion.button
