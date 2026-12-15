@@ -668,7 +668,7 @@ export function OnboardingWizard({
                   <span className="font-serif font-normal text-[#7B5CF0] italic">grow?</span>
                 </h2>
 
-                <div className="mt-5 grid gap-2.5 sm:grid-cols-3">
+                <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
                   {(
                     [
                       {
@@ -684,13 +684,6 @@ export function OnboardingWizard({
                         sub: 'Count .dmg / .exe',
                         icon: Download,
                         color: 'bg-emerald-500/12 text-emerald-600',
-                      },
-                      {
-                        id: 'custom',
-                        label: 'Custom Goal',
-                        sub: 'Demo / Discord',
-                        icon: Sparkles,
-                        color: 'bg-amber-500/12 text-amber-600',
                       },
                     ] as const
                   ).map((g) => {
@@ -767,6 +760,8 @@ export function OnboardingWizard({
                         note: 'OAuth · 1-Click',
                         icon: RedditIcon,
                         badgeClass: 'bg-[#FF4500]/12 text-[#FF4500]',
+                        activeCardClass: 'border-[#FF4500] bg-[#FF4500] text-white shadow-md shadow-[#FF4500]/20',
+                        checkClass: 'bg-white text-[#FF4500]',
                       },
                       {
                         id: 'x',
@@ -774,6 +769,8 @@ export function OnboardingWizard({
                         note: 'Assisted Open',
                         icon: XIcon,
                         badgeClass: 'bg-black/8 text-[#17171C]',
+                        activeCardClass: 'border-[#17171C] bg-[#17171C] text-white shadow-md',
+                        checkClass: 'bg-white text-[#17171C]',
                       },
                       {
                         id: 'linkedin',
@@ -781,6 +778,8 @@ export function OnboardingWizard({
                         note: 'Assisted Open',
                         icon: LinkedInIcon,
                         badgeClass: 'bg-[#0A66C2]/12 text-[#0A66C2]',
+                        activeCardClass: 'border-[#0A66C2] bg-[#0A66C2] text-white shadow-md shadow-[#0A66C2]/20',
+                        checkClass: 'bg-white text-[#0A66C2]',
                       },
                     ] as const
                   ).map((p) => {
@@ -794,13 +793,13 @@ export function OnboardingWizard({
                         whileTap={{ scale: 0.97 }}
                         onClick={() => togglePlatform(p.id)}
                         className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${active
-                          ? 'border-[#17171C] bg-[#17171C] text-white shadow-md'
+                          ? p.activeCardClass
                           : 'border-[#E8E6E1] bg-white/85 text-[#17171C] hover:bg-white'
                           }`}
                       >
                         <div className="flex items-center justify-between">
                           <span
-                            className={`flex h-8 w-8 items-center justify-center rounded-xl ${active ? 'bg-white/15 text-white' : p.badgeClass
+                            className={`flex h-8 w-8 items-center justify-center rounded-xl ${active ? 'bg-white/20 text-white' : p.badgeClass
                               }`}
                           >
                             <Icon className="h-4 w-4" />
@@ -809,7 +808,7 @@ export function OnboardingWizard({
                             <motion.span
                               initial={{ scale: 0 }}
                               animate={{ scale: 1 }}
-                              className="flex h-5 w-5 items-center justify-center rounded-full bg-[#7B5CF0] text-white"
+                              className={`flex h-5 w-5 items-center justify-center rounded-full ${p.checkClass}`}
                             >
                               <Check className="h-3 w-3" />
                             </motion.span>
