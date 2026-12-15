@@ -19,6 +19,7 @@
 - **No Bulk Spam:** Every account enforces rate limits, verified product facts, and continuous style feedback ("Don't reply like this, reply like this").
 
 ## Key Pages
+- [Full Guide for LLMs](https://www.meetnorva.com/llms-full.txt): Detailed workflow, comparison, and FAQ guide.
 - [Home](https://www.meetnorva.com/): Product overview, workflow, safety gates, FAQ, and Private Beta waitlist.
 - [Real Reply Examples](https://www.meetnorva.com/examples): Before/after Q&A examples on Reddit, X, and LinkedIn.
 - [Contact](https://www.meetnorva.com/contact): Reach the Norva team at hello@meetnorva.com.

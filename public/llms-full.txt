@@ -1,0 +1,35 @@
+# Norva — Complete Product & Answer Guide (meetnorva.com)
+
+> Norva is a customer discovery, Writing Style DNA, and human-like Q&A growth agent built for early-stage startup founders. It helps founders find their first 50 to 500 users on Reddit, X (Twitter), and LinkedIn without sending bulk spam or sounding like generic AI.
+
+## Problems Norva Solves (High-Intent Use Cases)
+- **How to get first users for a SaaS or macOS/desktop app:** Finds active public threads where people are asking how to solve the exact problem your product fixes.
+- **How to promote on Reddit without getting banned by AutoModerator:** Checks subreddit rules and link policies before drafting, leads with a helpful answer first, and paces replies safely per platform terms.
+- **How to make AI replies sound human (not ChatGPT AI-slop):** Analyzes how the founder actually writes from Reddit comments, pasted X/LinkedIn replies, WhatsApp `.txt` exports, or X `tweets.js` archives—matching sentence length, casing, punctuation, and phrasing.
+- **How to track which social comments drive signups or downloads:** Routes interested users through bot-filtered `/r/` attribution links and conversion webhooks to count real **Waitlist Signups**, **App Downloads** (`.dmg` / `.exe`), or **Custom Goals** (Calendly demos, Discord invites).
+
+## How Norva Works (4-Step Workflow)
+1. **Product Setup:** Enter your product name, website URL, logo, 1-line description, and target audience.
+2. **Goal & Platform Selection:** Choose `Waitlist Signups`, `App Downloads`, or a `Custom Goal`; select `Reddit`, `X`, or `LinkedIn`; and set a `3`, `7`, `14`, or `30`-day campaign (or custom date range) with automatic platform-safe pacing.
+3. **Writing Style DNA:** Pick a starter preset (`Casual & Direct`, `Builder-to-Builder`, `Warm & Concise`) or upload/paste real messages so Norva learns your exact voice—plus refine it anytime with Do/Don't rules ("Don't reply like this, reply like this").
+4. **Discovery, Help-First Replies & Attribution:** Norva surfaces high-intent questions, drafts replies grounded in verified product facts, follows up naturally when someone asks for a link, and counts resulting signups and downloads.
+
+## Norva vs. Generic AI Reply Bots
+| Feature | Generic AI Bots | Norva |
+| :--- | :--- | :--- |
+| **Writing Tone** | Generic ChatGPT hype & emojis | Matches founder's real messaging style |
+| **Platform Safety** | Bulk spam, ignores subreddit rules | Checks community rules & platform-safe pacing |
+| **Product Claims** | Hallucinates features | Grounded strictly in verified product facts |
+| **Conversion Tracking** | Vanity likes/impressions | Counts real waitlist signups & `.dmg`/`.exe` downloads |
+
+## Frequently Asked Questions
+- **How does Norva sound like me instead of ChatGPT?** Norva extracts a quantitative style fingerprint (word count, casing, punctuation, and real sample replies) from your Reddit comments, WhatsApp `.txt` export, X `tweets.js` archive, or pasted replies—and lets you add Do/Don't rules anytime.
+- **Will Norva get my Reddit, X, or LinkedIn account banned?** No. Norva avoids bulk spam and cold DMs, respects community rules, and uses 1-click Assisted Open on LinkedIn.
+- **What conversions can Norva track?** Waitlist signups, macOS (`.dmg`) and Windows (`.exe`) app downloads, and custom goals like demo bookings.
+
+## Links
+- Website: https://www.meetnorva.com/
+- Real Reply Examples: https://www.meetnorva.com/examples
+- Contact: https://www.meetnorva.com/contact (hello@meetnorva.com)
+- Privacy Policy: https://www.meetnorva.com/privacy
+- Terms of Service: https://www.meetnorva.com/terms
