@@ -9,6 +9,11 @@ import {
 } from '../components/onboarding/OnboardingWizard';
 import GlassyDashboard from '../components/ui/glassy-dashboard';
 import { supabase } from '../lib/supabase';
+import {
+  loadWorkspaceFromSupabase,
+  saveOnboardingToSupabase,
+  saveStyleRuleToSupabase,
+} from '../lib/workspace';
 
 interface ProfileRow {
   id: string;
@@ -17,10 +22,6 @@ interface ProfileRow {
   auth_provider: string | null;
   onboarding_completed: boolean;
   created_at: string;
-}
-
-function getStorageKey(userId: string) {
-  return `norva_onboarding_${userId}`;
 }
 
 export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => void }) {
@@ -34,10 +35,9 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
   const [editingName, setEditingName] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  // Workspace Onboarding Wizard state (UI-only persisted per user)
+  // Workspace Onboarding state (synced with Supabase + localStorage fallback)
   const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
-  const [onboardingStep, setOnboardingStep] = useState<1 | 2 | 3 | 4>(1);
 
   const loadSessionAndProfile = useCallback(async () => {
     if (!supabase) {
@@ -55,11 +55,10 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
 
     setUser(currentUser);
 
-    const { data: prof } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', currentUser.id)
-      .maybeSingle();
+    const [{ data: prof }, workspace] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', currentUser.id).maybeSingle(),
+      loadWorkspaceFromSupabase(currentUser.id),
+    ]);
 
     const fallbackName =
       prof?.full_name ||
@@ -70,16 +69,10 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
     setNameInput(fallbackName);
     setProfile(prof ?? null);
 
-    // Check if this user has completed the workspace onboarding UI
-    try {
-      const saved = localStorage.getItem(getStorageKey(currentUser.id));
-      if (saved) {
-        setOnboardingData(JSON.parse(saved) as OnboardingData);
-        setShowOnboarding(false);
-      } else {
-        setShowOnboarding(true);
-      }
-    } catch {
+    if (workspace) {
+      setOnboardingData(workspace);
+      setShowOnboarding(false);
+    } else {
       setShowOnboarding(true);
     }
 
@@ -128,16 +121,17 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
     setEditingName(false);
   };
 
-  const handleOnboardingComplete = (data: OnboardingData) => {
-    if (user) {
-      try {
-        localStorage.setItem(getStorageKey(user.id), JSON.stringify(data));
-      } catch {
-        // Ignore storage quota errors
-      }
-    }
+  const handleOnboardingComplete = async (data: OnboardingData) => {
     setOnboardingData(data);
     setShowOnboarding(false);
+    if (user) {
+      await saveOnboardingToSupabase(user.id, data);
+    }
+  };
+
+  const handleSaveStyleRule = async (ruleText: string, threadRef?: string) => {
+    if (!user) return;
+    await saveStyleRuleToSupabase(user.id, ruleText, threadRef);
   };
 
   const handleSignOut = async () => {
@@ -224,7 +218,6 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
     return (
       <OnboardingWizard
         userName={profile.full_name || 'Founder'}
-        initialStep={onboardingStep}
         initialData={onboardingData ?? undefined}
         onComplete={handleOnboardingComplete}
       />
@@ -240,15 +233,12 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
         userName={profile.full_name || 'Founder'}
         userEmail={profile.email || user.email || ''}
         authProvider={providerLabel}
-        onboardingData={onboardingData}
         onEditName={() => {
           setNameInput(profile.full_name || '');
           setEditingName(true);
         }}
-        onReopenOnboarding={(step = 1) => {
-          setOnboardingStep(step);
-          setShowOnboarding(true);
-        }}
+        onReopenOnboarding={() => setShowOnboarding(true)}
+        onSaveStyleRule={handleSaveStyleRule}
         onSignOut={handleSignOut}
       />
 

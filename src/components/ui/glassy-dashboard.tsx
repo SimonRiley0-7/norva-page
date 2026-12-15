@@ -50,6 +50,7 @@ export interface GlassyDashboardProps {
   authProvider?: string;
   onEditName?: () => void;
   onReopenOnboarding?: () => void;
+  onSaveStyleRule?: (ruleText: string, threadRef?: string) => Promise<void> | void;
   onSignOut?: () => void;
 }
 
@@ -1792,6 +1793,7 @@ export function GlassyDashboard({
   authProvider,
   onEditName,
   onReopenOnboarding,
+  onSaveStyleRule,
   onSignOut,
 }: GlassyDashboardProps = {}) {
   const [view, setView] = useState<View>(routeFromHash);
@@ -2257,8 +2259,12 @@ export function GlassyDashboard({
                 <button
                   type="button"
                   className="gd-secondary"
-                  onClick={() => {
-                    if (feedbackNote.trim()) setFeedbackSaved(true);
+                  onClick={async () => {
+                    if (!feedbackNote.trim()) return;
+                    if (onSaveStyleRule) {
+                      await onSaveStyleRule(feedbackNote.trim(), workItem.id);
+                    }
+                    setFeedbackSaved(true);
                   }}
                 >
                   {feedbackSaved ? "Saved ✓" : "Save Rule"}
