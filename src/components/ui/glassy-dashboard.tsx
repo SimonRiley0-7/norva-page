@@ -1308,7 +1308,7 @@ function CommandView({
       </Panel>
 
       <div className="gd-command-side">
-        <Panel title="90m pacing window" className="gd-capacity">
+        <Panel title="Platform-safe pacing" className="gd-capacity">
           <div
             className="gd-capacity-track"
             role="meter"
@@ -1323,7 +1323,7 @@ function CommandView({
             <span>
               <strong>18</strong> sent today
             </span>
-            <span>24 safe daily cap</span>
+            <span>Auto per platform T&amp;C</span>
           </div>
         </Panel>
         <Panel title="Approval queue" className="gd-approvals">
@@ -2148,9 +2148,9 @@ export function GlassyDashboard({
                           />
                           <Metric
                             title="Pacing"
-                            icon={<Clock3 />}
-                            value={90}
-                            detail="min safe gap"
+                            icon={<ShieldCheck />}
+                            value={3}
+                            detail="platforms auto-paced"
                           />
                         </div>
                         <div className="gd-balance-actions" style={{ marginBlock: 0 }}>

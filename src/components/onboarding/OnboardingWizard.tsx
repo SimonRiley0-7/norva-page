@@ -10,6 +10,7 @@ import {
   ImagePlus,
   MessageSquare,
   Rocket,
+  ShieldCheck,
   Sparkles,
   Upload,
   Users,
@@ -775,29 +776,10 @@ export function OnboardingWizard({
                     </motion.button>
                   </div>
 
-                  <div className="inline-flex items-center gap-1 rounded-full bg-black/[0.04] p-0.5 text-[11px]">
-                    <button
-                      type="button"
-                      onClick={() => setPacing('conservative')}
-                      className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-all ${pacing === 'conservative'
-                        ? 'bg-white text-[#17171C] shadow-2xs'
-                        : 'text-[#5A5A66]'
-                        }`}
-                    >
-                      Safe Pace (90m)
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setPacing('standard')}
-                      className={`cursor-pointer rounded-full px-3 py-1 font-medium transition-all ${pacing === 'standard'
-                        ? 'bg-white text-[#17171C] shadow-2xs'
-                        : 'text-[#5A5A66]'
-                        }`}
-                    >
-                      Standard Pace (45m)
-                    </button>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-[11px] font-medium text-emerald-700">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    Auto-paced per platform T&amp;C
+                  </span>
                 </div>
 
                 {isCustomDuration && (
