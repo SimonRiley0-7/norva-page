@@ -90,9 +90,12 @@ CREATE TABLE IF NOT EXISTS public.style_profiles (
   reddit_connected boolean NOT NULL DEFAULT false,
   pasted_samples text,
   uploaded_file_name text,
+  extracted_fingerprint jsonb,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE public.style_profiles ADD COLUMN IF NOT EXISTS extracted_fingerprint jsonb;
 
 CREATE TABLE IF NOT EXISTS public.style_rules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -17,6 +17,15 @@ import {
   Wand2,
   X,
 } from 'lucide-react';
+import {
+  analyzeWritingStyle,
+  parseCsvPosts,
+  parsePastedReplies,
+  parseWhatsAppTxt,
+  parseXArchive,
+  type ParsedWhatsAppChat,
+  type StyleFingerprint,
+} from '../../lib/styleAnalyzer';
 import { BorderBeam } from '../BorderBeam';
 
 export type OnboardingGoal = 'waitlist' | 'downloads' | 'custom';
@@ -41,6 +50,7 @@ export interface OnboardingData {
   redditConnected: boolean;
   pastedSamples: string;
   uploadedFileName: string;
+  styleFingerprint?: StyleFingerprint;
   styleRule: string;
 }
 
@@ -156,6 +166,11 @@ export function OnboardingWizard({
   const [uploadedFileName, setUploadedFileName] = useState(
     initialData?.uploadedFileName || '',
   );
+  const [parsedWhatsApp, setParsedWhatsApp] = useState<ParsedWhatsAppChat | null>(null);
+  const [styleFingerprint, setStyleFingerprint] = useState<StyleFingerprint | undefined>(
+    initialData?.styleFingerprint,
+  );
+  const [parseError, setParseError] = useState('');
   const [styleRule, setStyleRule] = useState(initialData?.styleRule || '');
   const [error, setError] = useState('');
 
@@ -177,9 +192,76 @@ export function OnboardingWizard({
     );
   };
 
+  const handleSelectWhatsAppSender = (sender: string, chat: ParsedWhatsAppChat, fileName: string) => {
+    const msgs = chat.messagesBySender[sender] || [];
+    const fp = analyzeWritingStyle(msgs, {
+      sourceType: 'whatsapp',
+      fileName,
+      selectedSender: sender,
+      availableSenders: chat.senders,
+    });
+    setStyleFingerprint(fp);
+    setTone(fp.recommendedTone);
+  };
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) setUploadedFileName(file.name);
+    if (!file) return;
+    setParseError('');
+    setUploadedFileName(file.name);
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const text = typeof reader.result === 'string' ? reader.result : '';
+        const lower = file.name.toLowerCase();
+
+        if (lower.endsWith('.txt')) {
+          const chat = parseWhatsAppTxt(text);
+          if (chat.senders.length === 0) {
+            setParseError('No WhatsApp messages found. Export chat without media as .txt.');
+            return;
+          }
+          setParsedWhatsApp(chat);
+          const bestMatch =
+            chat.senders.find((s) =>
+              s.toLowerCase().includes(firstName.toLowerCase()),
+            ) || chat.senders[0];
+          handleSelectWhatsAppSender(bestMatch, chat, file.name);
+        } else if (lower.endsWith('.js') || lower.endsWith('.json')) {
+          setParsedWhatsApp(null);
+          const tweets = parseXArchive(text);
+          if (tweets.length === 0) {
+            setParseError('No posts found in this X archive file.');
+            return;
+          }
+          const fp = analyzeWritingStyle(tweets, {
+            sourceType: 'x_archive',
+            fileName: file.name,
+          });
+          setStyleFingerprint(fp);
+          setTone(fp.recommendedTone);
+        } else if (lower.endsWith('.csv')) {
+          setParsedWhatsApp(null);
+          const posts = parseCsvPosts(text);
+          if (posts.length === 0) {
+            setParseError('No posts found in this CSV file.');
+            return;
+          }
+          const fp = analyzeWritingStyle(posts, {
+            sourceType: 'linkedin_csv',
+            fileName: file.name,
+          });
+          setStyleFingerprint(fp);
+          setTone(fp.recommendedTone);
+        } else {
+          setParseError('Unsupported format. Upload .txt, tweets.js, .json, or .csv.');
+        }
+      } catch {
+        setParseError('Could not read this file. Make sure it is a valid export.');
+      }
+    };
+    reader.readAsText(file);
   };
 
   const toggleAudienceChip = (chip: string) => {
@@ -260,6 +342,7 @@ export function OnboardingWizard({
       redditConnected,
       pastedSamples: pastedSamples.trim(),
       uploadedFileName,
+      styleFingerprint,
       styleRule: styleRule.trim(),
     });
   };
@@ -918,7 +1001,7 @@ export function OnboardingWizard({
                       }`}
                   >
                     <RedditIcon className="h-3.5 w-3.5 text-[#FF4500]" />
-                    <span>{redditConnected ? 'Reddit Synced ✓' : 'Sync Reddit'}</span>
+                    <span>{redditConnected ? 'Reddit Synced' : 'Sync Reddit'}</span>
                   </motion.button>
 
                   <motion.button
@@ -933,28 +1016,99 @@ export function OnboardingWizard({
 
                   <motion.label
                     whileTap={{ scale: 0.96 }}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-3 py-1.5 text-xs font-medium text-[#17171C]"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-3 py-1.5 text-xs font-medium text-[#17171C] hover:border-[#7B5CF0]/50"
                   >
                     <Upload className="h-3.5 w-3.5 text-[#7B5CF0]" />
-                    <span>{uploadedFileName || 'Upload .txt / tweets.js'}</span>
+                    <span>{uploadedFileName || 'Upload .txt / tweets.js / .csv'}</span>
                     <input
-                      type="text"
-                      value={styleRule}
-                      onChange={(e) => setStyleRule(e.target.value)}
-                      placeholder="e.g. Keep replies under 2 lines, no hype"
-                      className="w-full rounded-2xl border border-[#E8E6E1] bg-white/90 px-4 py-2.5 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
+                      type="file"
+                      accept=".txt,.js,.json,.csv"
+                      onChange={handleFileChange}
+                      className="hidden"
                     />
                   </motion.label>
                 </div>
+
+                {parseError && (
+                  <p className="mt-2.5 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700">
+                    {parseError}
+                  </p>
+                )}
+
+                {parsedWhatsApp && parsedWhatsApp.senders.length > 1 && (
+                  <div className="mt-3 rounded-2xl border border-[#E8E6E1] bg-white/80 p-3">
+                    <div className="mb-2 text-[11px] font-medium text-[#5A5A66]">
+                      Which sender in this WhatsApp chat is you?
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {parsedWhatsApp.senders.slice(0, 6).map((sender) => {
+                        const selected = styleFingerprint?.selectedSender === sender;
+                        const count = parsedWhatsApp.messagesBySender[sender]?.length || 0;
+                        return (
+                          <button
+                            key={sender}
+                            type="button"
+                            onClick={() =>
+                              handleSelectWhatsAppSender(sender, parsedWhatsApp, uploadedFileName)
+                            }
+                            className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-all ${
+                              selected
+                                ? 'bg-[#17171C] text-white'
+                                : 'border border-[#E8E6E1] bg-white text-[#5A5A66] hover:text-[#17171C]'
+                            }`}
+                          >
+                            {sender} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {styleFingerprint && styleFingerprint.messageCount > 0 && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="mt-3 rounded-2xl border border-[#7B5CF0]/25 bg-[#7B5CF0]/[0.05] p-3.5"
+                  >
+                    <div className="flex items-center justify-between text-xs font-medium text-[#17171C]">
+                      <span>
+                        Analyzed {styleFingerprint.messageCount} messages
+                      </span>
+                      <span className="font-mono text-[10.5px] text-[#7B5CF0]">
+                        {styleFingerprint.avgWords} words avg
+                      </span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {styleFingerprint.traits.map((trait) => (
+                        <span
+                          key={trait}
+                          className="rounded-full bg-white px-2.5 py-0.5 text-[10.5px] font-medium text-[#17171C] shadow-2xs"
+                        >
+                          {trait}
+                        </span>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
 
                 {showPasteBox && (
                   <motion.textarea
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: 'auto' }}
-                    rows={2}
+                    rows={3}
                     value={pastedSamples}
-                    onChange={(e) => setPastedSamples(e.target.value)}
-                    placeholder="Paste 2–3 of your real X, LinkedIn, or Reddit replies..."
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPastedSamples(val);
+                      const replies = parsePastedReplies(val);
+                      if (replies.length > 0) {
+                        const fp = analyzeWritingStyle(replies, { sourceType: 'pasted' });
+                        setStyleFingerprint(fp);
+                        setTone(fp.recommendedTone);
+                      }
+                    }}
+                    placeholder="Paste 2–5 of your real X, LinkedIn, or Reddit replies (one per line)..."
                     className="mt-3 w-full rounded-2xl border border-[#E8E6E1] bg-white px-3.5 py-2.5 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
                   />
                 )}
@@ -968,7 +1122,7 @@ export function OnboardingWizard({
                     type="text"
                     value={styleRule}
                     onChange={(e) => setStyleRule(e.target.value)}
-                    placeholder="e.g. Never use emojis or exclamation marks"
+                    placeholder="e.g. Keep replies under 2 lines, no hype"
                     className="w-full rounded-2xl border border-[#E8E6E1] bg-white/90 px-4 py-2.5 text-xs text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
                   />
                 </div>

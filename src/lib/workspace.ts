@@ -4,6 +4,7 @@ import type {
   OnboardingPlatform,
   OnboardingTone,
 } from '../components/onboarding/OnboardingWizard';
+import type { StyleFingerprint } from './styleAnalyzer';
 import { supabase } from './supabase';
 
 export function getOnboardingStorageKey(userId: string) {
@@ -93,6 +94,7 @@ export async function loadWorkspaceFromSupabase(
       redditConnected: Boolean(style?.reddit_connected),
       pastedSamples: style?.pasted_samples || '',
       uploadedFileName: style?.uploaded_file_name || '',
+      styleFingerprint: (style?.extracted_fingerprint as StyleFingerprint | null) || undefined,
       styleRule: rule?.rule_text || '',
     };
 
@@ -198,6 +200,7 @@ export async function saveOnboardingToSupabase(
         reddit_connected: data.redditConnected,
         pasted_samples: data.pastedSamples || null,
         uploaded_file_name: data.uploadedFileName || null,
+        extracted_fingerprint: data.styleFingerprint || null,
       },
       { onConflict: 'user_id' },
     );
