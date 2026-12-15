@@ -25,6 +25,52 @@ function normalizePath(pathname: string) {
   return clean || '/';
 }
 
+const ROUTE_META: Record<
+  string,
+  { title: string; description: string; robots?: string }
+> = {
+  '/': {
+    title: 'Norva — Find Your First Users While Sounding Like You',
+    description:
+      'Norva learns how you naturally talk, answers real questions on Reddit, X, and LinkedIn without AI-slop, and tracks real waitlist signups and app downloads.',
+  },
+  '/examples': {
+    title: 'Real Reply Examples — Norva',
+    description:
+      'See how Norva sounds like you across Reddit, X, and LinkedIn — helping first, pitching only when it fits, and attributing signups and downloads.',
+  },
+  '/contact': {
+    title: 'Contact — Norva',
+    description:
+      'Questions about Norva Private Beta access, partnerships, or platform integrations? Reach us at hello@meetnorva.com.',
+  },
+  '/privacy': {
+    title: 'Privacy Policy — Norva',
+    description:
+      'How Norva handles account data, product profiles, optional Writing Style DNA samples, OAuth tokens, and strict user-level data isolation.',
+  },
+  '/terms': {
+    title: 'Terms of Service — Norva',
+    description:
+      'Norva Terms of Service covering Private Beta availability, acceptable use, and platform compliance across Reddit, X, and LinkedIn.',
+  },
+  '/login': {
+    title: 'Sign In — Norva',
+    description: 'Sign in to your Norva founder workspace.',
+    robots: 'noindex, nofollow',
+  },
+  '/app': {
+    title: 'Workspace — Norva',
+    description: 'Norva founder command center.',
+    robots: 'noindex, nofollow',
+  },
+  '/admin': {
+    title: 'Founder Console — Norva',
+    description: 'Norva admin console.',
+    robots: 'noindex, nofollow',
+  },
+};
+
 export function App() {
   const [currentPath, setCurrentPath] = useState(() =>
     typeof window !== 'undefined' ? normalizePath(window.location.pathname) : '/',
@@ -37,6 +83,28 @@ export function App() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  useEffect(() => {
+    const meta = ROUTE_META[currentPath] || ROUTE_META['/'];
+    document.title = meta.title;
+
+    const descEl = document.querySelector('meta[name="description"]');
+    if (descEl) descEl.setAttribute('content', meta.description);
+
+    const robotsEl = document.querySelector('meta[name="robots"]');
+    if (robotsEl) {
+      robotsEl.setAttribute(
+        'content',
+        meta.robots || 'index, follow, max-image-preview:large, max-snippet:-1',
+      );
+    }
+
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) {
+      const pathSuffix = currentPath === '/' ? '/' : currentPath;
+      canonicalEl.setAttribute('href', `https://www.meetnorva.com${pathSuffix}`);
+    }
+  }, [currentPath]);
 
   const navigate = useCallback((to: string) => {
     const [rawPath, hash] = to.split('#');

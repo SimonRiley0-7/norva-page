@@ -1,0 +1,30 @@
+# Norva (meetnorva.com)
+
+> Norva is a customer discovery and human-like Q&A growth agent for early-stage startup founders. It learns how a founder naturally writes from their messages and posts, finds relevant public questions on Reddit, X, and LinkedIn, drafts helpful replies in the founder's own tone, and tracks real waitlist signups and app downloads.
+
+## Who Norva Is For
+- Early-stage SaaS, AI, and macOS/desktop app founders looking for their first 50 to 500 users without sending cold bulk spam or sounding like generic AI bots.
+
+## Core Workflow
+1. **Product & Audience Setup:** Founders enter their product name, URL, verified facts, and target audience.
+2. **Goal Selection:** Choose between **Waitlist Signups**, **App Downloads** (`.dmg` / `.exe`), or a **Custom Goal** (e.g., demo bookings or Discord invites).
+3. **Platform & Duration Selection:** Pick target platforms (**Reddit**, **X**, **LinkedIn**) and campaign duration (`3`, `7`, `14`, or `30` days, or custom dates) with automatic platform-safe pacing.
+4. **Writing Style DNA:** Start with a 1-click tone preset (`Casual & Direct`, `Builder-to-Builder`, `Warm & Concise`) or analyze real writing samples from Reddit OAuth, pasted X/LinkedIn replies, WhatsApp `.txt` exports, or X `tweets.js` archives.
+5. **Help-First Q&A & Follow-Ups:** Norva discovers relevant threads, answers the user's question first without fabricating product claims, drops the product link only when appropriate or asked in a follow-up, and attributes signups and downloads back to each thread.
+
+## Platform Compliance & Safety
+- **Reddit:** Official OAuth with community-rule checks and platform-safe pacing.
+- **X (Twitter):** Intent discovery with official OAuth / Assisted Open workflows.
+- **LinkedIn:** 1-Click Assisted Open only (no unauthorized browser bots or bulk cold DMs).
+- **No Bulk Spam:** Every account enforces rate limits, verified product facts, and continuous style feedback ("Don't reply like this, reply like this").
+
+## Key Pages
+- [Home](https://www.meetnorva.com/): Product overview, workflow, safety gates, FAQ, and Private Beta waitlist.
+- [Real Reply Examples](https://www.meetnorva.com/examples): Before/after Q&A examples on Reddit, X, and LinkedIn.
+- [Contact](https://www.meetnorva.com/contact): Reach the Norva team at hello@meetnorva.com.
+- [Privacy Policy](https://www.meetnorva.com/privacy): Data isolation, OAuth, and deletion policy.
+- [Terms of Service](https://www.meetnorva.com/terms): Acceptable use and platform compliance terms.
+
+## Contact
+- Email: hello@meetnorva.com
+- Website: https://www.meetnorva.com

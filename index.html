@@ -12,6 +12,12 @@
       name="description"
       content="Norva learns how you naturally talk, answers real questions on Reddit, X, and LinkedIn without AI-slop, and tracks real waitlist signups and app downloads."
     />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1"
+    />
+    <link rel="canonical" href="https://www.meetnorva.com/" />
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="https://www.meetnorva.com/llms.txt" />
 
     <!-- Open Graph / Social Sharing -->
     <meta property="og:type" content="website" />
@@ -53,6 +59,99 @@
       href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+
+    <!-- Structured Data (SEO, AEO & GEO) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://www.meetnorva.com/#organization",
+            "name": "Norva",
+            "url": "https://www.meetnorva.com/",
+            "email": "hello@meetnorva.com",
+            "logo": "https://www.meetnorva.com/logo.png",
+            "description": "Customer discovery and human-like Q&A growth agent for early-stage startup founders."
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://www.meetnorva.com/#website",
+            "name": "Norva",
+            "url": "https://www.meetnorva.com/",
+            "publisher": { "@id": "https://www.meetnorva.com/#organization" }
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://www.meetnorva.com/#software",
+            "name": "Norva",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "url": "https://www.meetnorva.com/",
+            "publisher": { "@id": "https://www.meetnorva.com/#organization" },
+            "description": "Norva learns how a founder naturally writes from their messages and posts, finds relevant public questions on Reddit, X, and LinkedIn, drafts helpful replies in the founder's own tone, and tracks real waitlist signups and app downloads.",
+            "featureList": [
+              "Writing Style DNA from Reddit comments, WhatsApp exports, X archives, or pasted replies",
+              "Relevant thread discovery across Reddit, X, and LinkedIn",
+              "Platform-safe pacing and community-rule checks with zero bulk spam",
+              "Waitlist signup and macOS (.dmg) / Windows (.exe) app download attribution"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD",
+              "availability": "https://schema.org/LimitedAvailability"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://www.meetnorva.com/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "How does Norva sound like me instead of ChatGPT?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Norva learns your natural writing style—sentence length, lowercase vs. standard casing, contractions, and how you open replies—from your existing Reddit comments, WhatsApp chat export, or X archive. It also strips out robotic AI phrases and formatting automatically."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Will Norva get my Reddit, X, or LinkedIn account banned?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Norva never sends bulk spam or automated cold DMs. It checks community rules before drafting, skips links where self-promotion isn't allowed, and spaces replies out naturally across the day with a strict daily cap."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Do I stay in control of what gets posted?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Every drafted reply appears in your 1-Click Approval Queue alongside the original post and community rules. You can approve, edit, regenerate, or skip any reply—and Norva learns your preferences every time you edit a draft."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How does Norva track waitlist signups and app downloads?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "When you choose Waitlist Signups or App Downloads as your goal, Norva tracks real signups and macOS (.dmg) / Windows (.exe) downloads back to the exact campaign and social thread that drove them."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What platforms and campaign durations are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can promote on Reddit, X, and LinkedIn and choose campaign durations of 3, 7, 14, or 30 days with platform-safe pacing."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body class="bg-[#FAF9F7] text-[#17171C] antialiased selection:bg-[#7B5CF0]/20 selection:text-[#17171C]">
     <div id="root"></div>
