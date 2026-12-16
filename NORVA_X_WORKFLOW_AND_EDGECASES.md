@@ -115,3 +115,10 @@
 22. **Bot / Link-Preview Crawler Clicks:** X/Slack/Discord/WhatsApp link unfurlers fetch `/r/<ref>` immediately after posting → Filter known crawler User-Agents and headless bots so click counts stay real.
 23. **Download Started vs. Completed / Waitlist Double-Submit:** User clicks `.dmg` link twice or refreshes waitlist thank-you page → Deduplicate conversion events by `session/email` + `tracking_ref`.
 24. **Dark Social / Direct Brand Search:** Prospect reads your reply on X, doesn't click `/r/`, and later Googles your product directly → Report attributed conversions separately from unattributed direct signups; never fake attribution.
+
+### F. Account, Context & Multi-Channel Edge Cases
+25. **Founder Replies Manually Outside Norva:** Founder answers a DM or tweet directly from the X mobile app → Sync latest thread state before drafting/sending so Norva never double-replies over the founder.
+26. **Context Inside Images, Videos, or Quote-Tweets:** Prospect asks *"How do I fix this?"* with a screenshot or quoted tweet → If Norva cannot read the attached media or quoted parent post, mark `Needs review` instead of guessing from 4 words.
+27. **Unnatural 3 AM / Non-Stop Timestamps:** Posting at 3:15 AM every night in the founder's local timezone looks automated → Respect founder quiet/active hours when scheduling.
+28. **Co-Founder / Multi-Account Collision:** Two co-founders run campaigns for the same startup → Share a workspace-level `contacted_users` lock so both accounts never pitch the same person.
+29. **Account Verification Lock / Sudden Throttle:** Account hits an X challenge or sudden zero-impression throttle → Auto-pause all outgoing actions immediately and alert the founder.
