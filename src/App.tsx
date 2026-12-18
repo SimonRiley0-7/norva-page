@@ -181,8 +181,6 @@ export function App() {
           />
         ) : currentPath === '/app' ? (
           <AppDashboardPage onRequireLogin={() => navigate('/login')} />
-        ) : INSTAGRAM_ONLY ? (
-          <PricingPage onNavigate={navigate} />
         ) : currentPath === '/privacy' ? (
           <PrivacyPage />
         ) : currentPath === '/terms' ? (
