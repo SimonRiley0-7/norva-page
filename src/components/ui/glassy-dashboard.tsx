@@ -3309,8 +3309,8 @@ export function GlassyDashboard({
                           <Metric
                             title="Pacing"
                             icon={<ShieldCheck />}
-                            value={3}
-                            detail="platforms auto-paced"
+                            value={INSTAGRAM_ONLY ? 1 : 3}
+                            detail={INSTAGRAM_ONLY ? "Instagram Pilot active" : "platforms auto-paced"}
                           />
                         </div>
                         <div className="gd-balance-actions" style={{ marginBlock: 0 }}>
@@ -3327,9 +3327,9 @@ export function GlassyDashboard({
                           <button
                             type="button"
                             className="gd-secondary"
-                            onClick={() => selectView("command")}
+                            onClick={() => selectView(INSTAGRAM_ONLY ? "leads" : "command")}
                           >
-                            Command Center
+                            {INSTAGRAM_ONLY ? "Instagram Leads" : "Command Center"}
                           </button>
                         </div>
                       </Panel>

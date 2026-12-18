@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
+import { supabase } from '../lib/supabase';
+
+const INSTAGRAM_ONLY = import.meta.env.VITE_INSTAGRAM_ONLY === 'true';
 
 interface NavbarProps {
   currentPath: string;
@@ -10,11 +13,21 @@ interface NavbarProps {
 export function Navbar({ currentPath, onNavigate }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
+    supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSignedIn(Boolean(session));
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   const handleLink = (e: React.MouseEvent, to: string) => {
@@ -84,11 +97,13 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
         {/* Right CTA + Mobile Menu Button */}
         <div className="flex items-center gap-2.5">
           <a
-            href="/login"
-            onClick={(e) => handleLink(e, '/login')}
+            href={signedIn ? (INSTAGRAM_ONLY ? '/app#leads' : '/app') : '/login'}
+            onClick={(e) =>
+              handleLink(e, signedIn ? (INSTAGRAM_ONLY ? '/app#leads' : '/app') : '/login')
+            }
             className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
           >
-            Sign In
+            {signedIn ? 'Open App' : 'Sign In'}
             <ArrowRight className="h-3.5 w-3.5" />
           </a>
 
