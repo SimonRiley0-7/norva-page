@@ -14,9 +14,10 @@ export function Hero() {
     setIsMuted(next);
   };
 
-  const scrollToBeta = () => {
-    document.getElementById('beta-waitlist')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setTimeout(() => document.getElementById('beta-email-input')?.focus(), 450);
+  const goToPricing = () => {
+    window.history.pushState(null, '', '/pricing');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const scrollToHowItWorks = () => {
@@ -36,7 +37,7 @@ export function Hero() {
               className="liquid-glass-pill mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[12.5px] font-medium text-[#17171C] select-none"
             >
               <Lock className="h-3.5 w-3.5 text-[#7B5CF0]" />
-              <span>Private Beta · Early Access for Founders</span>
+              <span>Instagram Pilot Live · X, LinkedIn &amp; Reddit Coming Soon</span>
             </motion.div>
 
             <motion.h1
@@ -70,10 +71,10 @@ export function Hero() {
             >
               <button
                 type="button"
-                onClick={scrollToBeta}
+                onClick={goToPricing}
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 py-3.5 text-[14.5px] font-medium text-white shadow-lg shadow-black/10 transition-all hover:bg-black active:scale-[0.98] sm:w-auto"
               >
-                <span>Join Beta Waitlist</span>
+                <span>Get Instagram Leads</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
 
