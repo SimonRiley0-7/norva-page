@@ -14,10 +14,11 @@ export function LoginPage({ onSuccess }: { onSuccess: () => void }) {
     if (!supabase) {
       throw new Error('Supabase is not configured yet.');
     }
+    const nextPath = sessionStorage.getItem('norva_post_login_redirect') || '/app';
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: {
-        redirectTo: `${window.location.origin}/app`,
+        redirectTo: `${window.location.origin}${nextPath}`,
       },
     });
     if (error) throw new Error(error.message);

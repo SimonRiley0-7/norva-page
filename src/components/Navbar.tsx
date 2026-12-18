@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
 
+const INSTAGRAM_ONLY = import.meta.env.VITE_INSTAGRAM_ONLY === 'true';
+
 interface NavbarProps {
   currentPath: string;
   onNavigate: (to: string) => void;
@@ -23,12 +25,18 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
     onNavigate(to);
   };
 
-  const navLinks = [
-    { label: 'How it Works', href: '/#how-it-works' },
-    { label: 'Features', href: '/#capabilities' },
-    { label: 'Examples', href: '/examples' },
-    { label: 'FAQ', href: '/#faq' },
-  ];
+  const navLinks = INSTAGRAM_ONLY
+    ? [
+        { label: 'Pricing', href: '/pricing' },
+        { label: 'Instagram Leads', href: '/app#leads' },
+      ]
+    : [
+        { label: 'How it Works', href: '/#how-it-works' },
+        { label: 'Features', href: '/#capabilities' },
+        { label: 'Examples', href: '/examples' },
+        { label: 'Pricing', href: '/pricing' },
+        { label: 'FAQ', href: '/#faq' },
+      ];
 
   return (
     <header
@@ -62,7 +70,9 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
         {/* Center Navigation (Desktop) */}
         <nav className="hidden items-center gap-8 text-[14px] font-medium text-[#5A5A66] md:flex">
           {navLinks.map((link) => {
-            const isActive = link.href === '/examples' && currentPath === '/examples';
+            const isActive =
+              (link.href === '/examples' && currentPath === '/examples') ||
+              (link.href === '/pricing' && currentPath === '/pricing');
             return (
               <a
                 key={link.href}
@@ -81,11 +91,11 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
         {/* Right CTA + Mobile Menu Button */}
         <div className="flex items-center gap-2.5">
           <a
-            href="/#beta-waitlist"
-            onClick={(e) => handleLink(e, '/#beta-waitlist')}
+            href={INSTAGRAM_ONLY ? '/login' : '/#beta-waitlist'}
+            onClick={(e) => handleLink(e, INSTAGRAM_ONLY ? '/login' : '/#beta-waitlist')}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
           >
-            Join Beta
+            {INSTAGRAM_ONLY ? 'Open Workspace' : 'Join Beta'}
             <ArrowRight className="h-3.5 w-3.5" />
           </a>
 

@@ -8,16 +8,20 @@ export async function sendMail({
   subject,
   text,
   replyTo,
+  to: overrideTo,
+  fromEmail,
 }: {
   subject: string;
   text: string;
   replyTo?: string;
+  to?: string;
+  fromEmail?: string;
 }) {
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   const port = Number(process.env.SMTP_PORT || 465);
-  const to = process.env.MAIL_TO || 'hello@meetnorva.com';
+  const to = overrideTo || process.env.MAIL_TO || 'hello@meetnorva.com';
 
   if (!host || !user || !pass) {
     throw new Error('SMTP is not configured.');
@@ -31,9 +35,9 @@ export async function sendMail({
   });
 
   await transporter.sendMail({
-    from: `"Norva" <${user}>`,
+    from: `"Norva" <${fromEmail || user}>`,
     to,
-    replyTo,
+    replyTo: replyTo || fromEmail,
     subject,
     text,
   });

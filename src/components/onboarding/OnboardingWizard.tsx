@@ -1,13 +1,16 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   Download,
+  ExternalLink,
   FileText,
   Globe,
   ImagePlus,
+  Instagram,
+  Loader2,
   MessageSquare,
   Rocket,
   ShieldCheck,
@@ -26,6 +29,13 @@ import {
   type ParsedWhatsAppChat,
   type StyleFingerprint,
 } from '../../lib/styleAnalyzer';
+import {
+  analyzeRedditStyle,
+  disconnectReddit,
+  getRedditStatus,
+  startRedditConnect,
+  type RedditConnectionStatus,
+} from '../../lib/redditAuth';
 import { BorderBeam } from '../BorderBeam';
 
 export type OnboardingGoal = 'waitlist' | 'downloads' | 'custom';
@@ -49,6 +59,7 @@ export interface OnboardingData {
   tone: OnboardingTone;
   redditConnected: boolean;
   xConnected?: boolean;
+  linkedinConnected?: boolean;
   pastedSamples: string;
   uploadedFileName: string;
   styleFingerprint?: StyleFingerprint;
@@ -58,8 +69,11 @@ export interface OnboardingData {
 interface OnboardingWizardProps {
   userName: string;
   initialData?: Partial<OnboardingData>;
+  initialStep?: 1 | 2 | 3 | 4 | 5;
   onComplete: (data: OnboardingData) => void;
 }
+
+const INSTAGRAM_ONLY = import.meta.env.VITE_INSTAGRAM_ONLY === 'true';
 
 function RedditIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
@@ -128,68 +142,219 @@ const AUDIENCE_CHIPS = ['SaaS Founders', 'Indie Hackers', 'Developers', 'Creator
 
 const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
 
+const DRAFT_STORAGE_KEY = 'norva_onboarding_draft';
+
+function readDraft(): Partial<OnboardingData> | null {
+  try {
+    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Partial<OnboardingData>) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function OnboardingWizard({
   userName,
   initialData,
+  initialStep = 1,
   onComplete,
 }: OnboardingWizardProps) {
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const draft = readDraft();
+  const seed = { ...initialData, ...draft };
+
+  const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(initialStep);
 
   // Step 1: Only Product Name
-  const [productName, setProductName] = useState(initialData?.productName || '');
+  const [productName, setProductName] = useState(seed?.productName || '');
 
   // Step 2: Product Details + Optional Logo
-  const [productLogo, setProductLogo] = useState(initialData?.productLogo || '');
-  const [productUrl, setProductUrl] = useState(initialData?.productUrl || '');
-  const [oneLiner, setOneLiner] = useState(initialData?.oneLiner || '');
-  const [audience, setAudience] = useState(initialData?.audience || '');
+  const [productLogo, setProductLogo] = useState(seed?.productLogo || '');
+  const [productUrl, setProductUrl] = useState(seed?.productUrl || '');
+  const [oneLiner, setOneLiner] = useState(seed?.oneLiner || '');
+  const [audience, setAudience] = useState(seed?.audience || '');
 
   // Step 3: Goal, Platforms & Duration
-  const [goal, setGoal] = useState<OnboardingGoal>(initialData?.goal || 'waitlist');
-  const [customGoal, setCustomGoal] = useState(initialData?.customGoal || '');
-  const [destinationUrl, setDestinationUrl] = useState(initialData?.destinationUrl || '');
+  const [goal, setGoal] = useState<OnboardingGoal>(seed?.goal || 'waitlist');
+  const [customGoal, setCustomGoal] = useState(seed?.customGoal || '');
+  const [destinationUrl, setDestinationUrl] = useState(seed?.destinationUrl || '');
   const [platforms, setPlatforms] = useState<OnboardingPlatform[]>(
-    initialData?.platforms?.length ? initialData.platforms : ['reddit', 'x'],
+    seed?.platforms?.length ? seed.platforms : ['reddit', 'x'],
   );
   const todayIso = new Date().toISOString().slice(0, 10);
   const plusTenIso = new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10);
 
   const [durationDays, setDurationDays] = useState<number>(
-    initialData?.durationDays || 14,
+    seed?.durationDays || 14,
   );
   const [isCustomDuration, setIsCustomDuration] = useState<boolean>(
-    Boolean(initialData?.customStartDate && initialData?.customEndDate),
+    Boolean(seed?.customStartDate && seed?.customEndDate),
   );
   const [customStartDate, setCustomStartDate] = useState<string>(
-    initialData?.customStartDate || todayIso,
+    seed?.customStartDate || todayIso,
   );
   const [customEndDate, setCustomEndDate] = useState<string>(
-    initialData?.customEndDate || plusTenIso,
+    seed?.customEndDate || plusTenIso,
   );
   const [pacing, setPacing] = useState<'conservative' | 'standard'>(
-    initialData?.pacing || 'conservative',
+    seed?.pacing || 'conservative',
   );
 
   // Step 4: How You Talk
-  const [tone, setTone] = useState<OnboardingTone>(initialData?.tone || 'casual');
+  const [tone, setTone] = useState<OnboardingTone>(seed?.tone || 'casual');
   const [redditConnected, setRedditConnected] = useState(
-    initialData?.redditConnected || false,
+    seed?.redditConnected || false,
   );
   const [xConnected, setXConnected] = useState(
-    initialData?.xConnected || false,
+    seed?.xConnected || false,
   );
-  const [showPasteBox, setShowPasteBox] = useState(Boolean(initialData?.pastedSamples));
-  const [pastedSamples, setPastedSamples] = useState(initialData?.pastedSamples || '');
+  const [linkedinConnected, setLinkedinConnected] = useState(
+    seed?.linkedinConnected || false,
+  );
+  const [redditStatus, setRedditStatus] = useState<RedditConnectionStatus | null>(null);
+  const [redditLoading, setRedditLoading] = useState(false);
+  const [redditNotice, setRedditNotice] = useState('');
+  const [showPasteBox, setShowPasteBox] = useState(Boolean(seed?.pastedSamples));
+  const [pastedSamples, setPastedSamples] = useState(seed?.pastedSamples || '');
   const [uploadedFileName, setUploadedFileName] = useState(
-    initialData?.uploadedFileName || '',
+    seed?.uploadedFileName || '',
   );
   const [parsedWhatsApp, setParsedWhatsApp] = useState<ParsedWhatsAppChat | null>(null);
   const [styleFingerprint, setStyleFingerprint] = useState<StyleFingerprint | undefined>(
-    initialData?.styleFingerprint,
+    seed?.styleFingerprint,
   );
   const [parseError, setParseError] = useState('');
-  const [styleRule, setStyleRule] = useState(initialData?.styleRule || '');
+  const [styleRule, setStyleRule] = useState(seed?.styleRule || '');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const params = new URLSearchParams(window.location.search);
+    const redditResult = params.get('reddit');
+    const redditUser = params.get('u');
+    const reason = params.get('reason');
+
+    if (redditResult === 'connected') {
+      setRedditConnected(true);
+      setRedditNotice(redditUser ? `Connected as u/${redditUser}` : 'Reddit connected.');
+    } else if (redditResult === 'error') {
+      setRedditNotice(`Reddit connection failed (${reason || 'cancelled'}).`);
+    }
+
+    if (redditResult || params.has('onboardingStep')) {
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+
+    getRedditStatus()
+      .then((status) => {
+        if (!active) return;
+        setRedditStatus(status);
+        if (status.connected) {
+          setRedditConnected(true);
+        }
+      })
+      .catch(() => {
+        // Ignore status check errors on mount
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const saveDraftBeforeRedirect = () => {
+    try {
+      sessionStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({
+          productName,
+          productLogo,
+          productUrl,
+          oneLiner,
+          audience,
+          goal,
+          customGoal,
+          destinationUrl,
+          platforms,
+          durationDays,
+          customStartDate: isCustomDuration ? customStartDate : undefined,
+          customEndDate: isCustomDuration ? customEndDate : undefined,
+          pacing,
+          tone,
+          redditConnected,
+          xConnected,
+          linkedinConnected,
+          pastedSamples,
+          uploadedFileName,
+          styleFingerprint,
+          styleRule,
+        }),
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
+  const handleConnectReddit = async (returnStep: 4 | 5) => {
+    setRedditLoading(true);
+    setRedditNotice('');
+    try {
+      saveDraftBeforeRedirect();
+      const res = await startRedditConnect(returnStep);
+      if (res.authUrl) {
+        window.location.href = res.authUrl;
+        return;
+      }
+      setRedditNotice(res.message || 'Could not start Reddit OAuth.');
+    } catch {
+      setRedditNotice('Could not reach Reddit OAuth endpoint.');
+    } finally {
+      setRedditLoading(false);
+    }
+  };
+
+  const handleUseRedditForStyle = async () => {
+    setParseError('');
+    setRedditNotice('');
+    if (!redditStatus?.connected && !redditConnected) {
+      await handleConnectReddit(4);
+      return;
+    }
+
+    setRedditLoading(true);
+    try {
+      const { username, samples } = await analyzeRedditStyle();
+      setRedditConnected(true);
+      if (samples.length === 0) {
+        setRedditNotice(
+          `Connected as u/${username}, but no recent comments found yet — pick a preset or paste 2–5 replies.`,
+        );
+        return;
+      }
+      const fp = analyzeWritingStyle(samples, {
+        sourceType: 'reddit',
+        fileName: `u/${username}`,
+      });
+      setStyleFingerprint(fp);
+      setTone(fp.recommendedTone);
+      setRedditNotice(`Analyzed ${samples.length} Reddit comments from u/${username}.`);
+    } catch (err) {
+      setRedditNotice(err instanceof Error ? err.message : 'Could not fetch Reddit comments.');
+    } finally {
+      setRedditLoading(false);
+    }
+  };
+
+  const handleDisconnectReddit = async () => {
+    setRedditLoading(true);
+    try {
+      await disconnectReddit();
+      setRedditConnected(false);
+      setRedditStatus((prev) => (prev ? { ...prev, connected: false, username: null } : prev));
+      setRedditNotice('Reddit disconnected.');
+    } finally {
+      setRedditLoading(false);
+    }
+  };
 
   const firstName = (userName || 'Founder').split(' ')[0];
 
@@ -341,6 +506,17 @@ export function OnboardingWizard({
       return;
     }
 
+    if (step === 4) {
+      setStep(5);
+      return;
+    }
+
+    try {
+      sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+
     onComplete({
       productName: productName.trim(),
       productLogo: productLogo || undefined,
@@ -358,6 +534,7 @@ export function OnboardingWizard({
       tone,
       redditConnected,
       xConnected,
+      linkedinConnected,
       pastedSamples: pastedSamples.trim(),
       uploadedFileName,
       styleFingerprint,
@@ -370,8 +547,8 @@ export function OnboardingWizard({
   return (
     <section className="relative z-10 flex min-h-screen flex-col items-center justify-center px-4 pt-24 pb-16 sm:px-6">
       {/* Apple-style Minimal Progress Dots */}
-      <div className="mb-7 flex items-center gap-2" aria-label={`Step ${step} of 4`}>
-        {([1, 2, 3, 4] as const).map((dot) => (
+      <div className="mb-7 flex items-center gap-2" aria-label={`Step ${step} of 5`}>
+        {([1, 2, 3, 4, 5] as const).map((dot) => (
           <motion.button
             key={dot}
             type="button"
@@ -769,80 +946,96 @@ export function OnboardingWizard({
                   />
                 </div>
 
-                <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-                  {(
-                    [
-                      {
-                        id: 'reddit',
-                        name: 'Reddit',
-                        note: 'OAuth · 1-Click',
-                        icon: RedditIcon,
-                        badgeClass: 'bg-[#FF4500]/12 text-[#FF4500]',
-                        activeCardClass: 'border-[#FF4500] bg-[#FF4500] text-white shadow-md shadow-[#FF4500]/20',
-                        checkClass: 'bg-white text-[#FF4500]',
-                      },
-                      {
-                        id: 'x',
-                        name: 'X',
-                        note: 'Assisted Open',
-                        icon: XIcon,
-                        badgeClass: 'bg-black/8 text-[#17171C]',
-                        activeCardClass: 'border-[#17171C] bg-[#17171C] text-white shadow-md',
-                        checkClass: 'bg-white text-[#17171C]',
-                      },
-                      {
-                        id: 'linkedin',
-                        name: 'LinkedIn',
-                        note: 'Assisted Open',
-                        icon: LinkedInIcon,
-                        badgeClass: 'bg-[#0A66C2]/12 text-[#0A66C2]',
-                        activeCardClass: 'border-[#0A66C2] bg-[#0A66C2] text-white shadow-md shadow-[#0A66C2]/20',
-                        checkClass: 'bg-white text-[#0A66C2]',
-                      },
-                    ] as const
-                  ).map((p) => {
-                    const Icon = p.icon;
-                    const active = platforms.includes(p.id);
-                    return (
-                      <motion.button
-                        key={p.id}
-                        type="button"
-                        whileHover={{ y: -2 }}
-                        whileTap={{ scale: 0.97 }}
-                        onClick={() => togglePlatform(p.id)}
-                        className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${active
-                          ? p.activeCardClass
-                          : 'border-[#E8E6E1] bg-white/85 text-[#17171C] hover:bg-white'
-                          }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span
-                            className={`flex h-8 w-8 items-center justify-center rounded-xl ${active ? 'bg-white/20 text-white' : p.badgeClass
-                              }`}
-                          >
-                            <Icon className="h-4 w-4" />
-                          </span>
-                          {active && (
-                            <motion.span
-                              initial={{ scale: 0 }}
-                              animate={{ scale: 1 }}
-                              className={`flex h-5 w-5 items-center justify-center rounded-full ${p.checkClass}`}
-                            >
-                              <Check className="h-3 w-3" />
-                            </motion.span>
-                          )}
+                {INSTAGRAM_ONLY ? (
+                  <div className="mt-4 rounded-2xl border border-[#7B5CF0]/30 bg-[#7B5CF0]/[0.06] p-4">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#7B5CF0] text-white">
+                        <Instagram className="h-4.5 w-4.5" />
+                      </span>
+                      <div>
+                        <div className="text-xs font-semibold text-[#17171C]">Instagram Business Outreach</div>
+                        <div className="text-[11px] text-[#5A5A66]">
+                          Verified local business @handles + AI intro DMs in your Voice DNA
                         </div>
-                        <div className="mt-2.5 text-xs font-semibold">{p.name}</div>
-                        <div
-                          className={`mt-0.5 text-[10.5px] ${active ? 'text-white/70' : 'text-[#6B6B78]'
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+                    {(
+                      [
+                        {
+                          id: 'reddit',
+                          name: 'Reddit',
+                          note: 'OAuth · 1-Click',
+                          icon: RedditIcon,
+                          badgeClass: 'bg-[#FF4500]/12 text-[#FF4500]',
+                          activeCardClass: 'border-[#FF4500] bg-[#FF4500] text-white shadow-md shadow-[#FF4500]/20',
+                          checkClass: 'bg-white text-[#FF4500]',
+                        },
+                        {
+                          id: 'x',
+                          name: 'X',
+                          note: 'Assisted Open',
+                          icon: XIcon,
+                          badgeClass: 'bg-black/8 text-[#17171C]',
+                          activeCardClass: 'border-[#17171C] bg-[#17171C] text-white shadow-md',
+                          checkClass: 'bg-white text-[#17171C]',
+                        },
+                        {
+                          id: 'linkedin',
+                          name: 'LinkedIn',
+                          note: 'Assisted Open',
+                          icon: LinkedInIcon,
+                          badgeClass: 'bg-[#0A66C2]/12 text-[#0A66C2]',
+                          activeCardClass: 'border-[#0A66C2] bg-[#0A66C2] text-white shadow-md shadow-[#0A66C2]/20',
+                          checkClass: 'bg-white text-[#0A66C2]',
+                        },
+                      ] as const
+                    ).map((p) => {
+                      const Icon = p.icon;
+                      const active = platforms.includes(p.id);
+                      return (
+                        <motion.button
+                          key={p.id}
+                          type="button"
+                          whileHover={{ y: -2 }}
+                          whileTap={{ scale: 0.97 }}
+                          onClick={() => togglePlatform(p.id)}
+                          className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-all ${active
+                            ? p.activeCardClass
+                            : 'border-[#E8E6E1] bg-white/85 text-[#17171C] hover:bg-white'
                             }`}
                         >
-                          {p.note}
-                        </div>
-                      </motion.button>
-                    );
-                  })}
-                </div>
+                          <div className="flex items-center justify-between">
+                            <span
+                              className={`flex h-8 w-8 items-center justify-center rounded-xl ${active ? 'bg-white/20 text-white' : p.badgeClass
+                                }`}
+                            >
+                              <Icon className="h-4 w-4" />
+                            </span>
+                            {active && (
+                              <motion.span
+                                initial={{ scale: 0 }}
+                                animate={{ scale: 1 }}
+                                className={`flex h-5 w-5 items-center justify-center rounded-full ${p.checkClass}`}
+                              >
+                                <Check className="h-3 w-3" />
+                              </motion.span>
+                            )}
+                          </div>
+                          <div className="mt-2.5 text-xs font-semibold">{p.name}</div>
+                          <div
+                            className={`mt-0.5 text-[10.5px] ${active ? 'text-white/70' : 'text-[#6B6B78]'
+                              }`}
+                          >
+                            {p.note}
+                          </div>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                )}
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -1011,27 +1204,23 @@ export function OnboardingWizard({
                   <motion.button
                     whileTap={{ scale: 0.96 }}
                     type="button"
-                    onClick={() => setRedditConnected((v) => !v)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${redditConnected
+                    disabled={redditLoading}
+                    onClick={handleUseRedditForStyle}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium disabled:opacity-60 ${redditConnected
                       ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700'
-                      : 'border-[#E8E6E1] bg-white text-[#17171C]'
+                      : 'border-[#E8E6E1] bg-white text-[#17171C] hover:border-[#FF4500]/50'
                       }`}
                   >
-                    <RedditIcon className="h-3.5 w-3.5 text-[#FF4500]" />
-                    <span>{redditConnected ? 'Reddit Synced' : 'Sync Reddit'}</span>
-                  </motion.button>
-
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    type="button"
-                    onClick={() => setXConnected((v) => !v)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium ${xConnected
-                      ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700'
-                      : 'border-[#E8E6E1] bg-white text-[#17171C]'
-                      }`}
-                  >
-                    <XIcon className="h-3.5 w-3.5 text-[#17171C]" />
-                    <span>{xConnected ? 'X Synced' : 'Sync X'}</span>
+                    {redditLoading ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF4500]" />
+                    ) : (
+                      <RedditIcon className="h-3.5 w-3.5 text-[#FF4500]" />
+                    )}
+                    <span>
+                      {redditConnected && redditStatus?.username
+                        ? `Use Reddit (u/${redditStatus.username})`
+                        : 'Use Reddit'}
+                    </span>
                   </motion.button>
 
                   <motion.button
@@ -1059,6 +1248,12 @@ export function OnboardingWizard({
                   </motion.label>
                 </div>
 
+                {redditNotice && step === 4 && (
+                  <p className="mt-2.5 rounded-xl border border-[#E8E6E1] bg-white/90 px-3 py-2 text-xs text-[#5A5A66]">
+                    {redditNotice}
+                  </p>
+                )}
+
                 {parseError && (
                   <p className="mt-2.5 rounded-xl bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-700">
                     {parseError}
@@ -1081,11 +1276,10 @@ export function OnboardingWizard({
                             onClick={() =>
                               handleSelectWhatsAppSender(sender, parsedWhatsApp, uploadedFileName)
                             }
-                            className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-all ${
-                              selected
+                            className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-all ${selected
                                 ? 'bg-[#17171C] text-white'
                                 : 'border border-[#E8E6E1] bg-white text-[#5A5A66] hover:text-[#17171C]'
-                            }`}
+                              }`}
                           >
                             {sender} ({count})
                           </button>
@@ -1162,6 +1356,226 @@ export function OnboardingWizard({
                     whileTap={{ scale: 0.96 }}
                     type="button"
                     onClick={() => setStep(3)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-4 py-2.5 text-xs font-medium text-[#5A5A66] hover:text-[#17171C]"
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <span>Back</span>
+                  </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.02 }}
+                    whileTap={{ scale: 0.97 }}
+                    type="submit"
+                    className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#17171C] px-6 py-2.5 text-xs font-medium text-white shadow-md shadow-black/10 hover:bg-black"
+                  >
+                    <span>Continue</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </motion.button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* PAGE 5: Connect Platforms (Reddit OAuth Backend + X & LinkedIn UI) */}
+            {step === 5 && (
+              <motion.div
+                key="step-5"
+                initial={{ opacity: 0, y: 18, scale: 0.985 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -14, scale: 0.985 }}
+                transition={{ duration: 0.34, ease: APPLE_EASE }}
+                className="liquid-glass-card relative overflow-hidden rounded-[34px] p-6 sm:p-9"
+              >
+                <BorderBeam duration={8} colorFrom="#7B5CF0" colorTo="#C4B0FA" />
+
+                <span className="font-mono text-[11px] font-medium text-[#7B5CF0]">
+                  05 · CONNECT PLATFORMS
+                </span>
+                <h2 className="mt-1 text-[28px] leading-tight font-medium tracking-tight text-[#17171C] sm:text-[32px]">
+                  Connect your{' '}
+                  <span className="font-serif font-normal text-[#7B5CF0] italic">accounts.</span>
+                </h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#5A5A66]">
+                  {INSTAGRAM_ONLY
+                    ? 'Sign in to Instagram in this browser so 1-click Open Instagram takes you straight to profiles and DMs.'
+                    : 'Connect Reddit now for live OAuth autopilot. X and LinkedIn are UI previews for now.'}
+                </p>
+
+                {INSTAGRAM_ONLY ? (
+                  <div className="mt-5 space-y-3">
+                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#7B5CF0]/30 bg-white/85 p-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7B5CF0]/12 text-[#7B5CF0]">
+                          <Instagram className="h-5 w-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-[#17171C]">Instagram</span>
+                            <span className="rounded-full bg-[#7B5CF0]/12 px-2 py-0.5 text-[10px] font-medium text-[#7B5CF0]">
+                              Browser Login Recommended
+                            </span>
+                          </div>
+                          <p className="mt-0.5 text-xs text-[#5A5A66]">
+                            Stay logged into instagram.com in this browser for 1-click profile &amp; DM opening.
+                          </p>
+                        </div>
+                      </div>
+                      <a
+                        href="https://www.instagram.com/accounts/login/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#17171C] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-black"
+                      >
+                        <span>Open Instagram</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                ) : (
+                <div className="mt-5 space-y-3">
+                  {/* Reddit — Live OAuth Backend */}
+                  <div
+                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${redditConnected
+                      ? 'border-emerald-500/40 bg-emerald-500/[0.04]'
+                      : 'border-[#E8E6E1] bg-white/85'
+                      }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF4500]/12">
+                        <RedditIcon className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-[#17171C]">Reddit</span>
+                          <span className="rounded-full bg-[#FF4500]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#FF4500]">
+                            OAuth · Live
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-[#5A5A66]">
+                          {redditConnected && redditStatus?.username
+                            ? `Connected as u/${redditStatus.username}${redditStatus.karma !== null ? ` · ${redditStatus.karma} karma` : ''}${redditStatus.accountAgeDays !== null ? ` · ${redditStatus.accountAgeDays}d old` : ''}`
+                            : 'Auto-discover threads, check subreddit rules & post on pacing'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {redditConnected ? (
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-[11px] font-medium text-emerald-700">
+                          <Check className="h-3 w-3" />
+                          Connected
+                        </span>
+                        <button
+                          type="button"
+                          disabled={redditLoading}
+                          onClick={handleDisconnectReddit}
+                          className="cursor-pointer rounded-full border border-[#E8E6E1] bg-white px-2.5 py-1 text-[11px] font-medium text-[#5A5A66] hover:text-[#17171C] disabled:opacity-60"
+                        >
+                          Disconnect
+                        </button>
+                      </div>
+                    ) : (
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.97 }}
+                        type="button"
+                        disabled={redditLoading}
+                        onClick={() => handleConnectReddit(5)}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-[#FF4500] px-4 py-2 text-xs font-medium text-white shadow-sm hover:bg-[#e03d00] disabled:opacity-60"
+                      >
+                        {redditLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>Connect Reddit</span>
+                      </motion.button>
+                    )}
+                  </div>
+
+                  {/* X — UI Only */}
+                  <div
+                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${xConnected
+                      ? 'border-[#17171C]/30 bg-[#17171C]/[0.03]'
+                      : 'border-[#E8E6E1] bg-white/85'
+                      }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-black/8 text-[#17171C]">
+                        <XIcon className="h-4.5 w-4.5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-[#17171C]">X (Twitter)</span>
+                          <span className="rounded-full bg-black/6 px-2 py-0.5 font-mono text-[10px] font-medium text-[#5A5A66]">
+                            UI Preview
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-[#5A5A66]">
+                          Assisted Open · 1-click reply &amp; DM queue
+                        </p>
+                      </div>
+                    </div>
+
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => setXConnected((v) => !v)}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all ${xConnected
+                        ? 'bg-[#17171C] text-white'
+                        : 'border border-[#E8E6E1] bg-white text-[#17171C] hover:bg-black/[0.03]'
+                        }`}
+                    >
+                      {xConnected && <Check className="h-3.5 w-3.5" />}
+                      <span>{xConnected ? 'Connected' : 'Connect X'}</span>
+                    </motion.button>
+                  </div>
+
+                  {/* LinkedIn — UI Only */}
+                  <div
+                    className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${linkedinConnected
+                      ? 'border-[#0A66C2]/35 bg-[#0A66C2]/[0.04]'
+                      : 'border-[#E8E6E1] bg-white/85'
+                      }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0A66C2]/12 text-[#0A66C2]">
+                        <LinkedInIcon className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-[#17171C]">LinkedIn</span>
+                          <span className="rounded-full bg-[#0A66C2]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#0A66C2]">
+                            UI Preview
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-[#5A5A66]">
+                          Assisted Open · Comment &amp; DM workflow
+                        </p>
+                      </div>
+                    </div>
+
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      type="button"
+                      onClick={() => setLinkedinConnected((v) => !v)}
+                      className={`inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition-all ${linkedinConnected
+                        ? 'bg-[#0A66C2] text-white'
+                        : 'border border-[#E8E6E1] bg-white text-[#17171C] hover:bg-[#0A66C2]/[0.04]'
+                        }`}
+                    >
+                      {linkedinConnected && <Check className="h-3.5 w-3.5" />}
+                      <span>{linkedinConnected ? 'Connected' : 'Connect LinkedIn'}</span>
+                    </motion.button>
+                  </div>
+                </div>
+                )}
+
+                {redditNotice && (
+                  <p className="mt-3 rounded-xl border border-[#E8E6E1] bg-white/90 px-3 py-2 text-xs text-[#5A5A66]">
+                    {redditNotice}
+                  </p>
+                )}
+
+                <div className="mt-7 flex items-center justify-between border-t border-[#E8E6E1] pt-5">
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    type="button"
+                    onClick={() => setStep(4)}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-4 py-2.5 text-xs font-medium text-[#5A5A66] hover:text-[#17171C]"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />

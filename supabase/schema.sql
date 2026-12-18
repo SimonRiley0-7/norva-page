@@ -162,3 +162,391 @@ CREATE TRIGGER trg_style_profiles_updated_at
 CREATE INDEX IF NOT EXISTS idx_products_user_id ON public.products (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_campaigns_user_id ON public.campaigns (user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_style_rules_user_id ON public.style_rules (user_id, created_at DESC);
+
+-- =====================================================================
+-- CONNECTED PLATFORM ACCOUNTS & SERVER-SIDE OAUTH TOKENS
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.connected_accounts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  platform text NOT NULL CHECK (platform IN ('reddit', 'x', 'linkedin')),
+  platform_user_id text,
+  username text,
+  avatar_url text,
+  karma integer,
+  account_age_days integer,
+  scopes text[],
+  status text NOT NULL DEFAULT 'connected' CHECK (status IN ('connected', 'disconnected', 'error')),
+  warmup_stage text NOT NULL DEFAULT 'cold' CHECK (warmup_stage IN ('cold', 'warming', 'ready')),
+  helpful_comments_count integer NOT NULL DEFAULT 0,
+  promo_comments_count integer NOT NULL DEFAULT 0,
+  cooldown_minutes integer NOT NULL DEFAULT 90,
+  last_posted_at timestamptz,
+  connected_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, platform)
+);
+
+ALTER TABLE public.connected_accounts ADD COLUMN IF NOT EXISTS warmup_stage text NOT NULL DEFAULT 'cold';
+ALTER TABLE public.connected_accounts ADD COLUMN IF NOT EXISTS helpful_comments_count integer NOT NULL DEFAULT 0;
+ALTER TABLE public.connected_accounts ADD COLUMN IF NOT EXISTS promo_comments_count integer NOT NULL DEFAULT 0;
+ALTER TABLE public.connected_accounts ADD COLUMN IF NOT EXISTS cooldown_minutes integer NOT NULL DEFAULT 90;
+ALTER TABLE public.connected_accounts ADD COLUMN IF NOT EXISTS last_posted_at timestamptz;
+
+-- Sensitive OAuth tokens: RLS enabled with NO client policies (service_role only)
+CREATE TABLE IF NOT EXISTS public.platform_tokens (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  platform text NOT NULL CHECK (platform IN ('reddit', 'x', 'linkedin')),
+  access_token text NOT NULL,
+  refresh_token text,
+  expires_at timestamptz,
+  scopes text[],
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, platform)
+);
+
+ALTER TABLE public.connected_accounts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.platform_tokens ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  CREATE POLICY "Users view own connected_accounts" ON public.connected_accounts
+    FOR SELECT USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE POLICY "Users update own connected_accounts" ON public.connected_accounts
+    FOR UPDATE USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE POLICY "Users delete own connected_accounts" ON public.connected_accounts
+    FOR DELETE USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP TRIGGER IF EXISTS trg_connected_accounts_updated_at ON public.connected_accounts;
+CREATE TRIGGER trg_connected_accounts_updated_at
+  BEFORE UPDATE ON public.connected_accounts
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+DROP TRIGGER IF EXISTS trg_platform_tokens_updated_at ON public.platform_tokens;
+CREATE TRIGGER trg_platform_tokens_updated_at
+  BEFORE UPDATE ON public.platform_tokens
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE INDEX IF NOT EXISTS idx_connected_accounts_user_id ON public.connected_accounts (user_id, platform);
+
+-- =====================================================================
+-- REDDIT RULES ENGINE & OPPORTUNITY DISCOVERY
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.subreddit_rules (
+  subreddit text PRIMARY KEY,
+  allows_self_promo boolean NOT NULL DEFAULT false,
+  allows_links boolean NOT NULL DEFAULT false,
+  allows_ai_content boolean NOT NULL DEFAULT true,
+  megathread_only boolean NOT NULL DEFAULT false,
+  strictness_tier text NOT NULL DEFAULT 'moderate' CHECK (strictness_tier IN ('open', 'moderate', 'strict')),
+  min_karma_estimate integer NOT NULL DEFAULT 0,
+  min_age_days_estimate integer NOT NULL DEFAULT 0,
+  rules_summary text,
+  rules_json jsonb,
+  source_url text,
+  last_checked_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.subreddit_rules ADD COLUMN IF NOT EXISTS strictness_tier text NOT NULL DEFAULT 'moderate';
+ALTER TABLE public.subreddit_rules ADD COLUMN IF NOT EXISTS min_karma_estimate integer NOT NULL DEFAULT 0;
+ALTER TABLE public.subreddit_rules ADD COLUMN IF NOT EXISTS min_age_days_estimate integer NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS public.opportunities (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  campaign_id uuid REFERENCES public.campaigns(id) ON DELETE SET NULL,
+  platform text NOT NULL DEFAULT 'reddit' CHECK (platform IN ('reddit', 'x', 'linkedin', 'instagram')),
+  external_id text NOT NULL,
+  subreddit text,
+  title text NOT NULL,
+  body text,
+  author text,
+  url text NOT NULL,
+  intent_type text NOT NULL DEFAULT 'relevant_discussion',
+  intent_score integer NOT NULL DEFAULT 50,
+  compliance_status text NOT NULL DEFAULT 'permitted' CHECK (compliance_status IN ('permitted', 'non_commercial_only', 'megathread_only', 'blocked')),
+  compliance_reason text,
+  reply_kind text NOT NULL DEFAULT 'helpful_only' CHECK (reply_kind IN ('helpful_only', 'disclosed_mention', 'megathread_mention')),
+  karma_eligible boolean NOT NULL DEFAULT true,
+  draft_reply text,
+  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'drafted', 'posted', 'skipped')),
+  published_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, platform, external_id)
+);
+
+ALTER TABLE public.opportunities ADD COLUMN IF NOT EXISTS reply_kind text NOT NULL DEFAULT 'helpful_only';
+ALTER TABLE public.opportunities ADD COLUMN IF NOT EXISTS karma_eligible boolean NOT NULL DEFAULT true;
+
+ALTER TABLE public.subreddit_rules ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.opportunities ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  CREATE POLICY "Authenticated users can read subreddit_rules" ON public.subreddit_rules
+    FOR SELECT USING (auth.role() = 'authenticated');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE POLICY "Users manage own opportunities" ON public.opportunities
+    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP TRIGGER IF EXISTS trg_opportunities_updated_at ON public.opportunities;
+CREATE TRIGGER trg_opportunities_updated_at
+  BEFORE UPDATE ON public.opportunities
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE INDEX IF NOT EXISTS idx_opportunities_user_status ON public.opportunities (user_id, platform, status, intent_score DESC);
+
+-- =====================================================================
+-- INSTAGRAM PUBLIC BUSINESS LEADS & 1-CLICK ASSISTED DM WORKFLOW
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.instagram_leads (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  product_id uuid REFERENCES public.products(id) ON DELETE SET NULL,
+  name text NOT NULL,
+  handle text NOT NULL,
+  instagram_url text NOT NULL,
+  category text,
+  city text,
+  bio text,
+  contact text,
+  draft_dm text,
+  status text NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'drafted', 'sent', 'skipped')),
+  source_query text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, handle)
+);
+
+ALTER TABLE public.instagram_leads ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  CREATE POLICY "Users manage own instagram_leads" ON public.instagram_leads
+    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP TRIGGER IF EXISTS trg_instagram_leads_updated_at ON public.instagram_leads;
+CREATE TRIGGER trg_instagram_leads_updated_at
+  BEFORE UPDATE ON public.instagram_leads
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE INDEX IF NOT EXISTS idx_instagram_leads_user_status ON public.instagram_leads (user_id, status, created_at DESC);
+
+-- =====================================================================
+-- LINKEDIN GROWTH WORKFLOW (DISCOVER, QUALIFY, ASSISTED ENGAGE & CRM)
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.linkedin_opportunities (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  product_id uuid REFERENCES public.products(id) ON DELETE SET NULL,
+  author_name text NOT NULL,
+  author_handle text,
+  profile_url text,
+  post_url text NOT NULL,
+  post_title text,
+  post_excerpt text,
+  signal_tier text NOT NULL DEFAULT 'existing_pain' CHECK (
+    signal_tier IN (
+      'explicit_demand',
+      'existing_pain',
+      'competitor_dissatisfaction',
+      'general_discussion'
+    )
+  ),
+  recency_tier text NOT NULL DEFAULT 'unknown' CHECK (
+    recency_tier IN ('0_24h', '1_3d', '4_7d', '8_30d', 'unknown')
+  ),
+  published_label text DEFAULT 'Needs date check',
+  draft_comment text,
+  draft_connection_note text,
+  draft_dm text,
+  status text NOT NULL DEFAULT 'drafted' CHECK (
+    status IN (
+      'new',
+      'drafted',
+      'connection_pending',
+      'interested',
+      'needs_review',
+      'demo_requested',
+      'not_interested',
+      'converted',
+      'skipped'
+    )
+  ),
+  source_query text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, post_url)
+);
+
+ALTER TABLE public.linkedin_opportunities ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  CREATE POLICY "Users manage own linkedin_opportunities" ON public.linkedin_opportunities
+    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP TRIGGER IF EXISTS trg_linkedin_opportunities_updated_at ON public.linkedin_opportunities;
+CREATE TRIGGER trg_linkedin_opportunities_updated_at
+  BEFORE UPDATE ON public.linkedin_opportunities
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE INDEX IF NOT EXISTS idx_linkedin_opportunities_user_status
+  ON public.linkedin_opportunities (user_id, status, created_at DESC);
+
+-- =====================================================================
+-- NORVA TRACKING, WALLET, PRICING & FINANCIAL LEDGER (FIXED-PRECISION PAISE)
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.pricing_rates (
+  action_type text PRIMARY KEY,
+  platform text NOT NULL CHECK (platform IN ('x', 'linkedin', 'instagram', 'reddit', 'ai')),
+  label text NOT NULL,
+  customer_price_paise integer NOT NULL DEFAULT 0 CHECK (customer_price_paise >= 0),
+  api_cost_paise integer NOT NULL DEFAULT 0 CHECK (api_cost_paise >= 0),
+  pricing_version integer NOT NULL DEFAULT 1,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO public.pricing_rates (action_type, platform, label, customer_price_paise, api_cost_paise, pricing_version)
+VALUES
+  ('x_retrieve', 'x', 'X post/message retrieved via search/read', 135, 45, 1),
+  ('x_normal_reply', 'x', 'X normal post or reply', 450, 135, 1),
+  ('x_url_reply', 'x', 'X post or reply with URL', 4500, 1800, 1),
+  ('linkedin_search', 'linkedin', 'LinkedIn Google search', 27, 9, 1),
+  ('instagram_places', 'instagram', 'Instagram Places business lookup', 27, 9, 1),
+  ('instagram_serper', 'instagram', 'Instagram handle search fallback', 27, 9, 1),
+  ('reddit_action', 'reddit', 'Reddit discovery / reply action', 0, 0, 1),
+  ('ai_draft', 'ai', 'AI analysis / reply drafting (stored text)', 0, 0, 1)
+ON CONFLICT (action_type) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS public.user_wallets (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  purchased_balance_paise integer NOT NULL DEFAULT 0 CHECK (purchased_balance_paise >= 0),
+  promo_balance_paise integer NOT NULL DEFAULT 0 CHECK (promo_balance_paise >= 0),
+  promo_expires_at timestamptz NOT NULL DEFAULT (now() + interval '3 days'),
+  total_recharged_paise integer NOT NULL DEFAULT 0,
+  total_spent_paise integer NOT NULL DEFAULT 0,
+  total_api_cost_paise integer NOT NULL DEFAULT 0,
+  budget_cap_paise integer DEFAULT NULL CHECK (budget_cap_paise IS NULL OR budget_cap_paise >= 0),
+  budget_cap_baseline_spent_paise integer NOT NULL DEFAULT 0 CHECK (budget_cap_baseline_spent_paise >= 0),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.user_wallets
+  ADD COLUMN IF NOT EXISTS budget_cap_paise integer DEFAULT NULL CHECK (budget_cap_paise IS NULL OR budget_cap_paise >= 0);
+
+ALTER TABLE public.user_wallets
+  ADD COLUMN IF NOT EXISTS budget_cap_baseline_spent_paise integer NOT NULL DEFAULT 0 CHECK (budget_cap_baseline_spent_paise >= 0);
+
+CREATE TABLE IF NOT EXISTS public.usage_ledger (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  action_id text NOT NULL UNIQUE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  campaign_id uuid REFERENCES public.campaigns(id) ON DELETE SET NULL,
+  platform text NOT NULL CHECK (platform IN ('x', 'linkedin', 'instagram', 'reddit', 'ai', 'wallet')),
+  action_type text NOT NULL,
+  quantity integer NOT NULL DEFAULT 1 CHECK (quantity >= 0),
+  api_cost_paise integer NOT NULL DEFAULT 0 CHECK (api_cost_paise >= 0),
+  customer_charge_paise integer NOT NULL DEFAULT 0 CHECK (customer_charge_paise >= 0),
+  credit_source text NOT NULL DEFAULT 'promo' CHECK (credit_source IN ('promo', 'purchased', 'mixed', 'none')),
+  pricing_version integer NOT NULL DEFAULT 1,
+  execution_status text NOT NULL DEFAULT 'succeeded' CHECK (execution_status IN ('pending', 'succeeded', 'failed', 'reversed')),
+  provider_request_id text,
+  post_or_conversation_id text,
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Strict RLS: pricing_rates (contains internal api_cost_paise) is service_role/admin ONLY
+ALTER TABLE public.pricing_rates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.user_wallets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.usage_ledger ENABLE ROW LEVEL SECURITY;
+
+DO $$ BEGIN
+  CREATE POLICY "Users can view own wallet" ON public.user_wallets
+    FOR SELECT USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DO $$ BEGIN
+  CREATE POLICY "Users can view own usage_ledger" ON public.usage_ledger
+    FOR SELECT USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP TRIGGER IF EXISTS trg_user_wallets_updated_at ON public.user_wallets;
+CREATE TRIGGER trg_user_wallets_updated_at
+  BEFORE UPDATE ON public.user_wallets
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+CREATE INDEX IF NOT EXISTS idx_usage_ledger_user_created ON public.usage_ledger (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_usage_ledger_platform_created ON public.usage_ledger (platform, created_at DESC);
+
+-- =====================================================================
+-- SHARED PLACES CACHE (SAVES ALL 20 BUSINESSES + RESOLVED IG HANDLES)
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.places_cache (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cache_key text NOT NULL,
+  name text NOT NULL,
+  address text,
+  category text,
+  city text,
+  instagram_url text,
+  handle text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (cache_key, name)
+);
+
+ALTER TABLE public.places_cache ENABLE ROW LEVEL SECURITY;
+
+CREATE INDEX IF NOT EXISTS idx_places_cache_key ON public.places_cache (cache_key, created_at ASC);
+
+-- =====================================================================
+-- INSTAGRAM ₹100 PILOT TRACKING (₹0.40/SEARCH, LEAD STAGES, QUALITY)
+-- =====================================================================
+
+INSERT INTO public.pricing_rates (action_type, platform, label, customer_price_paise, api_cost_paise, pricing_version)
+VALUES
+  ('instagram_search', 'instagram', 'Instagram customer search (₹0.40 / search)', 40, 0, 1)
+ON CONFLICT (action_type) DO NOTHING;
+
+ALTER TABLE public.instagram_leads
+  DROP CONSTRAINT IF EXISTS instagram_leads_status_check;
+
+ALTER TABLE public.instagram_leads
+  ADD CONSTRAINT instagram_leads_status_check CHECK (
+    status IN (
+      'new',
+      'drafted',
+      'sent',
+      'replied',
+      'interested',
+      'signed_up',
+      'onboarded',
+      'not_interested',
+      'skipped'
+    )
+  );
+
+ALTER TABLE public.instagram_leads
+  ADD COLUMN IF NOT EXISTS stage_timestamps jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE public.instagram_leads
+  ADD COLUMN IF NOT EXISTS outcome_verified boolean NOT NULL DEFAULT false;

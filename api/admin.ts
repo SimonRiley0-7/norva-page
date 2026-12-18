@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createClient } from '@supabase/supabase-js';
 
 interface VercelRequest extends IncomingMessage {
-  body?: { password?: string; table?: string; id?: string } | string;
+  body?: Record<string, unknown> | string;
 }
 
 interface VercelResponse extends ServerResponse {
@@ -43,7 +44,9 @@ function timingSafeMatch(a: string, b: string): boolean {
 
 function signSession(secret: string): string {
   const exp = Date.now() + SESSION_TTL_MS;
-  const payload = Buffer.from(JSON.stringify({ exp, nonce: crypto.randomBytes(8).toString('hex') })).toString('base64url');
+  const payload = Buffer.from(
+    JSON.stringify({ exp, nonce: crypto.randomBytes(8).toString('hex') }),
+  ).toString('base64url');
   const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
   return `${payload}.${sig}`;
 }
@@ -85,6 +88,33 @@ function buildCookie(value: string, maxAgeSeconds: number): string {
   return parts.join('; ');
 }
 
+function parseBody(body: VercelRequest['body']): Record<string, unknown> {
+  if (!body) return {};
+  if (typeof body === 'string') {
+    try {
+      return JSON.parse(body) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+  return body;
+}
+
+async function fetchLiveSerperBalance(): Promise<number | null> {
+  const serperKey = (process.env.SERPER_API_KEY || '').trim();
+  if (!serperKey) return null;
+  try {
+    const resp = await fetch('https://google.serper.dev/account', {
+      headers: { 'X-API-KEY': serperKey },
+    });
+    if (!resp.ok) return null;
+    const json = (await resp.json()) as { balance?: number };
+    return typeof json.balance === 'number' ? json.balance : null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -120,7 +150,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const parsed = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const parsed = parseBody(req.body);
     const submitted = String(parsed.password || '');
 
     if (!submitted || !timingSafeMatch(submitted, adminPassword)) {
@@ -143,7 +173,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(401).json({ authenticated: false, error: 'Unauthorized' });
   }
 
-  const rawSupabaseUrl = (process.env.SUPABASE_URL || '').trim();
+  const rawSupabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
   const supabaseUrl = rawSupabaseUrl ? new URL(rawSupabaseUrl).origin : '';
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 
@@ -151,31 +181,407 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(503).json({ error: 'Supabase is not configured.' });
   }
 
-  const headers = {
-    apikey: serviceKey,
-    Authorization: `Bearer ${serviceKey}`,
-    'Content-Type': 'application/json',
-  };
+  const supabaseAdmin = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
+  // POST ?action=update_rate -> live-configurable pricing without redeploy
+  if (req.method === 'POST' && action === 'update_rate') {
+    const body = parseBody(req.body);
+    const actionType = String(body.action_type || '').trim();
+    const customerPrice = Math.max(0, Math.round(Number(body.customer_price_paise || 0)));
+    const apiCost = Math.max(0, Math.round(Number(body.api_cost_paise || 0)));
+
+    if (!actionType) {
+      return res.status(400).json({ error: 'Missing action_type.' });
+    }
+
+    const { data: existing } = await supabaseAdmin
+      .from('pricing_rates')
+      .select('pricing_version')
+      .eq('action_type', actionType)
+      .maybeSingle();
+
+    const nextVersion = (existing?.pricing_version || 1) + 1;
+    const { data: updated, error } = await supabaseAdmin
+      .from('pricing_rates')
+      .update({
+        customer_price_paise: customerPrice,
+        api_cost_paise: apiCost,
+        pricing_version: nextVersion,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('action_type', actionType)
+      .select('*')
+      .maybeSingle();
+
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ rate: updated });
+  }
+
+  // POST ?action=adjust_wallet -> admin grants/adjusts purchased or promo credits for any user
+  if (req.method === 'POST' && action === 'adjust_wallet') {
+    const body = parseBody(req.body);
+    const userId = String(body.user_id || '').trim();
+    const bucket = body.bucket === 'promo' ? 'promo' : 'purchased';
+    const amountPaise = Math.round(Number(body.amount_paise || 0));
+    const note = typeof body.note === 'string' ? body.note.trim() : 'Admin wallet adjustment';
+
+    if (!UUID_RE.test(userId) || amountPaise === 0) {
+      return res.status(400).json({ error: 'Valid user_id and non-zero amount_paise required.' });
+    }
+
+    const { data: existing } = await supabaseAdmin
+      .from('user_wallets')
+      .select('*')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    const purchased = existing?.purchased_balance_paise ?? 0;
+    const promo = existing?.promo_balance_paise ?? 5000;
+    const totalRecharged = existing?.total_recharged_paise ?? 0;
+
+    const nextPurchased =
+      bucket === 'purchased' ? Math.max(0, purchased + amountPaise) : purchased;
+    const nextPromo = bucket === 'promo' ? Math.max(0, promo + amountPaise) : promo;
+
+    const { data: wallet, error: wErr } = await supabaseAdmin
+      .from('user_wallets')
+      .upsert(
+        {
+          user_id: userId,
+          purchased_balance_paise: nextPurchased,
+          promo_balance_paise: nextPromo,
+          promo_expires_at:
+            bucket === 'promo' && amountPaise > 0
+              ? new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()
+              : existing?.promo_expires_at ||
+                new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
+          total_recharged_paise:
+            bucket === 'purchased' && amountPaise > 0
+              ? totalRecharged + amountPaise
+              : totalRecharged,
+        },
+        { onConflict: 'user_id' },
+      )
+      .select('*')
+      .maybeSingle();
+
+    if (wErr) return res.status(500).json({ error: wErr.message });
+
+    await supabaseAdmin.from('usage_ledger').insert({
+      action_id: `admin_grant_${crypto.randomUUID()}`,
+      user_id: userId,
+      platform: 'wallet',
+      action_type: bucket === 'purchased' && amountPaise > 0 ? 'recharge' : 'admin_grant',
+      quantity: 1,
+      api_cost_paise: 0,
+      customer_charge_paise: 0,
+      credit_source: bucket,
+      pricing_version: 1,
+      execution_status: 'succeeded',
+      metadata: { amount_paise: amountPaise, bucket, note },
+    });
+
+    return res.status(200).json({ wallet });
+  }
+
+  // GET /api/admin -> full financials, per-user usage, ledger, pricing & waitlist/contacts
   if (req.method === 'GET') {
-    const [waitlistRes, contactRes] = await Promise.all([
-      fetch(`${supabaseUrl}/rest/v1/waitlist?select=*&order=created_at.desc&limit=500`, { headers }),
-      fetch(`${supabaseUrl}/rest/v1/contact_messages?select=*&order=created_at.desc&limit=500`, {
-        headers,
-      }),
+    const daysParam = urlObj.searchParams.get('days') || '30';
+    const sinceIso =
+      daysParam === 'all'
+        ? null
+        : new Date(Date.now() - Math.max(1, Number(daysParam) || 30) * 86400 * 1000).toISOString();
+
+    let ledgerQuery = supabaseAdmin
+      .from('usage_ledger')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(500);
+    if (sinceIso) ledgerQuery = ledgerQuery.gte('created_at', sinceIso);
+
+    const [
+      waitlistRes,
+      contactRes,
+      profilesRes,
+      walletsRes,
+      pricingRes,
+      ledgerRes,
+      igLeadsRes,
+      serperBalance,
+    ] = await Promise.all([
+      supabaseAdmin.from('waitlist').select('*').order('created_at', { ascending: false }).limit(500),
+      supabaseAdmin
+        .from('contact_messages')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(500),
+      supabaseAdmin.from('profiles').select('id, full_name, email, created_at').limit(500),
+      supabaseAdmin.from('user_wallets').select('*').limit(500),
+      supabaseAdmin.from('pricing_rates').select('*').order('platform', { ascending: true }),
+      ledgerQuery,
+      supabaseAdmin.from('instagram_leads').select('user_id, status').limit(2000),
+      fetchLiveSerperBalance(),
     ]);
 
-    if (!waitlistRes.ok || !contactRes.ok) {
+    if (waitlistRes.error || contactRes.error) {
       return res.status(502).json({ error: 'Failed to load data from Supabase.' });
     }
 
-    const waitlist = await waitlistRes.json();
-    const contacts = await contactRes.json();
-    return res.status(200).json({ authenticated: true, waitlist, contacts });
+    const profiles = (profilesRes.data || []) as Array<{
+      id: string;
+      full_name: string | null;
+      email: string | null;
+      created_at: string;
+    }>;
+    const wallets = (walletsRes.data || []) as Array<{
+      user_id: string;
+      purchased_balance_paise: number;
+      promo_balance_paise: number;
+      promo_expires_at: string;
+      total_recharged_paise: number;
+      total_spent_paise: number;
+      total_api_cost_paise: number;
+      updated_at: string;
+    }>;
+    const ledgerRows = (ledgerRes.data || []) as Array<{
+      id: string;
+      action_id: string;
+      user_id: string;
+      campaign_id: string | null;
+      platform: string;
+      action_type: string;
+      quantity: number;
+      api_cost_paise: number;
+      customer_charge_paise: number;
+      credit_source: string;
+      pricing_version: number;
+      execution_status: string;
+      provider_request_id: string | null;
+      post_or_conversation_id: string | null;
+      metadata: Record<string, unknown>;
+      created_at: string;
+    }>;
+    const igRows = (igLeadsRes.data || []) as Array<{ user_id: string; status: string }>;
+
+    const profileMap = new Map(profiles.map((p) => [p.id, p]));
+    const walletMap = new Map(wallets.map((w) => [w.user_id, w]));
+
+    const igCounts = new Map<string, { total: number; sent: number }>();
+    for (const row of igRows) {
+      const cur = igCounts.get(row.user_id) || { total: 0, sent: 0 };
+      cur.total += 1;
+      if (row.status === 'sent') cur.sent += 1;
+      igCounts.set(row.user_id, cur);
+    }
+
+    let consumedCreditsPaise = 0;
+    let actualApiCostPaise = 0;
+    let trialExpensesPaise = 0;
+    let failedActionsCount = 0;
+    let totalCreditsUsedCount = 0;
+    let placesCallsCount = 0;
+    let igSearchesCount = 0;
+    let igMissingHandles = 0;
+    let igRejectedCount = 0;
+
+    const platformAgg = new Map<
+      string,
+      {
+        platform: string;
+        charged_paise: number;
+        api_cost_paise: number;
+        actions_count: number;
+        quantity_total: number;
+      }
+    >();
+
+    const userAgg = new Map<
+      string,
+      {
+        charged_paise: number;
+        api_cost_paise: number;
+        actions_count: number;
+        instagram_calls: number;
+        linkedin_calls: number;
+        ai_calls: number;
+        last_active_at: string | null;
+      }
+    >();
+
+    for (const row of ledgerRows) {
+      if (row.platform === 'wallet') continue;
+
+      if (row.execution_status === 'failed') failedActionsCount += 1;
+      consumedCreditsPaise += row.customer_charge_paise;
+      actualApiCostPaise += row.api_cost_paise;
+      if (row.credit_source === 'promo') trialExpensesPaise += row.api_cost_paise;
+      if (row.execution_status === 'succeeded' && row.customer_charge_paise > 0) {
+        totalCreditsUsedCount += row.quantity;
+      }
+      if (row.action_type === 'instagram_places') {
+        placesCallsCount += row.quantity;
+      }
+      if (
+        (row.action_type === 'instagram_search' ||
+          (row.action_type === 'instagram_places' && row.customer_charge_paise > 0)) &&
+        row.execution_status === 'succeeded'
+      ) {
+        igSearchesCount += row.action_type === 'instagram_search' ? row.quantity : 1;
+        igMissingHandles += Number(row.metadata?.missing_handles || 0);
+        igRejectedCount +=
+          Number(row.metadata?.duplicates_rejected || 0) +
+          Number(row.metadata?.irrelevant_rejected || 0);
+      }
+
+      const pCur = platformAgg.get(row.platform) || {
+        platform: row.platform,
+        charged_paise: 0,
+        api_cost_paise: 0,
+        actions_count: 0,
+        quantity_total: 0,
+      };
+      pCur.charged_paise += row.customer_charge_paise;
+      pCur.api_cost_paise += row.api_cost_paise;
+      pCur.actions_count += 1;
+      pCur.quantity_total += row.quantity;
+      platformAgg.set(row.platform, pCur);
+
+      const uCur = userAgg.get(row.user_id) || {
+        charged_paise: 0,
+        api_cost_paise: 0,
+        actions_count: 0,
+        instagram_calls: 0,
+        linkedin_calls: 0,
+        ai_calls: 0,
+        last_active_at: null,
+      };
+      uCur.charged_paise += row.customer_charge_paise;
+      uCur.api_cost_paise += row.api_cost_paise;
+      uCur.actions_count += 1;
+      if (row.platform === 'instagram') uCur.instagram_calls += row.quantity;
+      if (row.platform === 'linkedin') uCur.linkedin_calls += row.quantity;
+      if (row.platform === 'ai') uCur.ai_calls += row.quantity;
+      if (!uCur.last_active_at || row.created_at > uCur.last_active_at) {
+        uCur.last_active_at = row.created_at;
+      }
+      userAgg.set(row.user_id, uCur);
+    }
+
+    const totalPurchasedRemainingPaise = wallets.reduce(
+      (sum, w) => sum + w.purchased_balance_paise,
+      0,
+    );
+    const totalPromoRemainingPaise =
+      wallets.length > 0
+        ? wallets.reduce((sum, w) => sum + w.promo_balance_paise, 0)
+        : profiles.length * 5000;
+    const apiContributionPaise = consumedCreditsPaise - actualApiCostPaise;
+    const marginPct =
+      consumedCreditsPaise > 0
+        ? Number(((apiContributionPaise / consumedCreditsPaise) * 100).toFixed(2))
+        : 0;
+
+    const allUserIds = new Set<string>([
+      ...profiles.map((p) => p.id),
+      ...wallets.map((w) => w.user_id),
+      ...userAgg.keys(),
+    ]);
+
+    const users = [...allUserIds].map((uid) => {
+      const p = profileMap.get(uid);
+      const w = walletMap.get(uid);
+      const u = userAgg.get(uid);
+      const ig = igCounts.get(uid) || { total: 0, sent: 0 };
+      const charged = u?.charged_paise ?? 0;
+      const apiCost = u?.api_cost_paise ?? 0;
+
+      return {
+        user_id: uid,
+        email: p?.email || uid.slice(0, 8),
+        full_name: p?.full_name || 'Founder',
+        purchased_balance_paise: w?.purchased_balance_paise ?? 0,
+        promo_balance_paise: w?.promo_balance_paise ?? 0,
+        promo_expires_at: w?.promo_expires_at || null,
+        total_recharged_paise: w?.total_recharged_paise ?? 0,
+        budget_cap_paise: (w as { budget_cap_paise?: number | null } | undefined)?.budget_cap_paise ?? null,
+        charged_paise: charged,
+        api_cost_paise: apiCost,
+        contribution_paise: charged - apiCost,
+        actions_count: u?.actions_count ?? 0,
+        instagram_calls: u?.instagram_calls ?? 0,
+        instagram_leads_saved: ig.total,
+        instagram_dms_sent: ig.sent,
+        linkedin_calls: u?.linkedin_calls ?? 0,
+        ai_calls: u?.ai_calls ?? 0,
+        last_active_at: u?.last_active_at || p?.created_at || null,
+      };
+    });
+
+    const platformBreakdown = [...platformAgg.values()].map((p) => ({
+      ...p,
+      contribution_paise: p.charged_paise - p.api_cost_paise,
+      margin_pct:
+        p.charged_paise > 0
+          ? Number((((p.charged_paise - p.api_cost_paise) / p.charged_paise) * 100).toFixed(2))
+          : 0,
+    }));
+
+    const enrichedLedger = ledgerRows.slice(0, 250).map((row) => {
+      const p = profileMap.get(row.user_id);
+      return {
+        ...row,
+        user_email: p?.email || row.user_id.slice(0, 8),
+        user_name: p?.full_name || 'Founder',
+      };
+    });
+
+    const totalRechargedPaise = wallets.reduce((sum, w) => sum + w.total_recharged_paise, 0);
+    const totalIgLeads = igRows.length;
+    const discoveryEfficiency =
+      igSearchesCount > 0 ? Number((totalIgLeads / igSearchesCount).toFixed(2)) : 0;
+    const costPerLeadCustomerPaise =
+      totalIgLeads > 0 ? Math.round(consumedCreditsPaise / totalIgLeads) : 0;
+    const costPerLeadInternalPaise =
+      totalIgLeads > 0 ? Math.round(actualApiCostPaise / totalIgLeads) : 0;
+
+    return res.status(200).json({
+      authenticated: true,
+      waitlist: waitlistRes.data || [],
+      contacts: contactRes.data || [],
+      summary: {
+        total_recharged_paise: totalRechargedPaise,
+        consumed_credits_paise: consumedCreditsPaise,
+        actual_api_cost_paise: actualApiCostPaise,
+        api_contribution_paise: apiContributionPaise,
+        margin_pct: marginPct,
+        total_purchased_remaining_paise: totalPurchasedRemainingPaise,
+        total_promo_remaining_paise: totalPromoRemainingPaise,
+        trial_expenses_paise: trialExpensesPaise,
+        failed_actions_count: failedActionsCount,
+        total_actions: ledgerRows.filter((r) => r.platform !== 'wallet').length,
+        total_credits_used: totalCreditsUsedCount,
+        places_calls_count: placesCallsCount,
+        live_serper_balance: serperBalance,
+        live_serper_used: serperBalance !== null ? Math.max(0, 2500 - serperBalance) : null,
+        ig_searches_count: igSearchesCount,
+        ig_total_leads: totalIgLeads,
+        ig_missing_handles: igMissingHandles,
+        ig_rejected_count: igRejectedCount,
+        discovery_efficiency: discoveryEfficiency,
+        cost_per_lead_customer_paise: costPerLeadCustomerPaise,
+        cost_per_lead_internal_paise: costPerLeadInternalPaise,
+      },
+      platform_breakdown: platformBreakdown,
+      users,
+      ledger: enrichedLedger,
+      pricing: pricingRes.data || [],
+    });
   }
 
   if (req.method === 'DELETE') {
-    const parsed = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    const parsed = parseBody(req.body);
     const table = parsed.table;
     const id = String(parsed.id || '');
 
@@ -183,14 +589,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Invalid table or ID.' });
     }
 
-    const delRes = await fetch(`${supabaseUrl}/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-      headers,
-    });
-
-    if (!delRes.ok) {
-      return res.status(502).json({ error: 'Failed to delete record.' });
-    }
+    const { error: delErr } = await supabaseAdmin.from(table).delete().eq('id', id);
+    if (delErr) return res.status(502).json({ error: 'Failed to delete record.' });
     return res.status(200).json({ ok: true });
   }
 

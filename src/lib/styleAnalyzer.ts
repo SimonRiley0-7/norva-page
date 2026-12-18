@@ -1,7 +1,7 @@
 import type { OnboardingTone } from '../components/onboarding/OnboardingWizard';
 
 export interface StyleFingerprint {
-  sourceType: 'whatsapp' | 'x_archive' | 'linkedin_csv' | 'pasted' | 'preset';
+  sourceType: 'whatsapp' | 'x_archive' | 'linkedin_csv' | 'reddit' | 'pasted' | 'preset';
   fileName?: string;
   selectedSender?: string;
   availableSenders?: string[];

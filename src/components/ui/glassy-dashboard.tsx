@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -17,15 +18,20 @@ import {
   BarChart3,
   Bell,
   BriefcaseBusiness,
+  Check,
   ChevronRight,
   Clock3,
   Command,
+  Copy,
   Download,
   Ellipsis,
+  ExternalLink,
   Eye,
   Filter,
   LayoutDashboard,
+  Linkedin,
   ListChecks,
+  Loader2,
   LogOut,
   Moon,
   Search,
@@ -38,6 +44,31 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import {
+  clearInstagramLeads,
+  findInstagramLeads,
+  getUserWallet,
+  listInstagramLeads,
+  regenerateInstagramDraft,
+  setUserBudgetCap,
+  updateInstagramLead,
+  type InstagramCustomerSummary,
+  type InstagramLead,
+  type InstagramLeadStatus,
+  type UserWalletState,
+} from "../../lib/instagramLeads";
+import {
+  assistLinkedInPost,
+  clearLinkedInOpportunities,
+  findLinkedInOpportunities,
+  generateLinkedInPost,
+  listLinkedInOpportunities,
+  redraftLinkedInOpportunity,
+  updateLinkedInOpportunity,
+  type LinkedInOpportunity,
+  type LinkedInOpportunityStatus,
+  type LinkedInStartupContext,
+} from "../../lib/linkedinLeads";
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 
@@ -1083,19 +1114,20 @@ function Panel({
   );
 }
 
-type View = "command" | "trends" | "metrics" | "operations" | "account";
+type View = "command" | "trends" | "metrics" | "operations" | "leads" | "linkedin" | "account";
 
 type MetricProps = {
   title: string;
   icon: ReactNode;
   value: number;
+  displayValue?: string;
   format?: CountFormat;
   change?: string;
   detail?: string;
   tone?: "teal" | "coral";
 };
 
-function Metric({ title, icon, value, format, change, detail, tone }: MetricProps) {
+function Metric({ title, icon, value, displayValue, format, change, detail, tone }: MetricProps) {
   return (
     <article className="gd-metric" data-tone={tone} data-gd-enter>
       <div className="gd-metric-head">
@@ -1105,7 +1137,7 @@ function Metric({ title, icon, value, format, change, detail, tone }: MetricProp
         </span>
       </div>
       <strong className="gd-metric-value">
-        <Counter value={value} format={format} />
+        {displayValue ?? <Counter value={value} format={format} />}
       </strong>
       <div className="gd-metric-caption">
         {change && (
@@ -1528,6 +1560,1060 @@ function OperationsView({
   );
 }
 
+const IG_STAGE_OPTIONS: Array<{ value: InstagramLeadStatus; label: string }> = [
+  { value: "new", label: "Found" },
+  { value: "drafted", label: "Drafted" },
+  { value: "sent", label: "Sent (Confirmed)" },
+  { value: "replied", label: "Replied" },
+  { value: "interested", label: "Interested" },
+  { value: "signed_up", label: "Signed up (Manual)" },
+  { value: "onboarded", label: "Onboarded (Manual)" },
+  { value: "not_interested", label: "Not interested / Closed" },
+];
+
+function InstagramLeadsView({ onExport }: { onExport: (leads: InstagramLead[]) => void }) {
+  const [niche, setNiche] = useState("Cafes & Restaurants");
+  const [city, setCity] = useState("Pune");
+  const [leads, setLeads] = useState<InstagramLead[]>([]);
+  const [summary, setSummary] = useState<InstagramCustomerSummary | null>(null);
+  const [wallet, setWallet] = useState<UserWalletState | null>(null);
+  const [capInput, setCapInput] = useState("");
+  const [savingCap, setSavingCap] = useState(false);
+  const [capNotice, setCapNotice] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [scanning, setScanning] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [draftingId, setDraftingId] = useState<string | null>(null);
+
+  const refreshWallet = useCallback(async () => {
+    try {
+      const w = await getUserWallet();
+      setWallet(w);
+      setCapInput(w.budget_cap_paise !== null ? String(w.budget_cap_paise / 100) : "");
+    } catch {
+      // Ignore if unauthenticated or schema not migrated
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([listInstagramLeads(), getUserWallet().catch(() => null)])
+      .then(([res, w]) => {
+        if (!active) return;
+        setLeads(res.leads);
+        if (res.summary) setSummary(res.summary);
+        if (w) {
+          setWallet(w);
+          setCapInput(w.budget_cap_paise !== null ? String(w.budget_cap_paise / 100) : "");
+        }
+      })
+      .catch(() => {
+        // Ignore if table not yet migrated
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveCap = async (nextCapInr: number | null) => {
+    setSavingCap(true);
+    setCapNotice("");
+    try {
+      const updated = await setUserBudgetCap(nextCapInr);
+      setWallet(updated);
+      setCapInput(updated.budget_cap_paise !== null ? String(updated.budget_cap_paise / 100) : "");
+      setCapNotice(
+        updated.budget_cap_paise !== null
+          ? `Budget cap set to ₹${(updated.budget_cap_paise / 100).toFixed(2)} (${updated.leads_remaining} leads available now).`
+          : `Budget cap cleared (${updated.leads_remaining} leads available from wallet).`,
+      );
+    } catch (err) {
+      setCapNotice(err instanceof Error ? err.message : "Could not update budget cap.");
+    } finally {
+      setSavingCap(false);
+    }
+  };
+
+  const handleFind = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setScanning(true);
+    setNotice("");
+    try {
+      const res = await findInstagramLeads({ niche, city });
+      setLeads(res.leads);
+      if (res.summary) setSummary(res.summary);
+      await refreshWallet();
+      setNotice(
+        `Found ${res.foundCount} business accounts (${res.filteredOut} blogger/meme pages filtered out · source: ${res.source}).`,
+      );
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not search Instagram leads.");
+      await refreshWallet();
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handleOpenInstagram = async (lead: InstagramLead) => {
+    const dm = lead.draft_dm || `Hey ${lead.name} team! Love what you're doing in ${lead.city || city}.`;
+    try {
+      await navigator.clipboard.writeText(dm);
+      setCopiedId(lead.id);
+      setNotice(`Opened ${lead.handle} & copied DM. Click "Mark as sent" after you actually send it.`);
+      setTimeout(() => setCopiedId(null), 2500);
+    } catch {
+      // Clipboard fallback ignored
+    }
+
+    // Open the direct Instagram profile URL (avoids ig.me 429 rate limits on desktop)
+    // and attach #norva_dm=... so the Norva DM Helper extension can auto-fill the box.
+    let targetUrl = lead.instagram_url;
+    if (lead.instagram_url.includes("instagram.com/") && !lead.instagram_url.includes("/explore/")) {
+      const slug = lead.instagram_url.split("instagram.com/")[1]?.split("/")[0];
+      if (slug) targetUrl = `https://www.instagram.com/${slug}/`;
+    }
+    const separatorHash = targetUrl.includes("#") ? "&" : "#";
+    targetUrl = `${targetUrl}${separatorHash}norva_dm=${encodeURIComponent(dm)}`;
+
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
+  };
+
+  const handleStageChange = async (lead: InstagramLead, nextStatus: InstagramLeadStatus) => {
+    try {
+      const updated = await updateInstagramLead({ id: lead.id, status: nextStatus });
+      if (updated) {
+        setLeads((prev) => prev.map((l) => (l.id === lead.id ? updated : l)));
+      }
+    } catch {
+      // Non-blocking stage update
+    }
+  };
+
+  const handleRegenerateDraft = async (lead: InstagramLead) => {
+    setDraftingId(lead.id);
+    try {
+      const updated = await regenerateInstagramDraft(lead.id);
+      if (updated) {
+        setLeads((prev) => prev.map((l) => (l.id === lead.id ? updated : l)));
+      }
+    } finally {
+      setDraftingId(null);
+    }
+  };
+
+  const draftedCount = leads.filter((l) => Boolean(l.draft_dm)).length;
+  const sentCount = leads.filter((l) => l.status === "sent").length;
+  const effectiveLeadsRemaining =
+    wallet?.leads_remaining ?? summary?.searches_remaining ?? 0;
+  const walletBalancePaise =
+    wallet?.wallet_balance_paise ?? summary?.wallet_balance_paise ?? 0;
+  const spentPaise =
+    wallet?.instagram_spent_paise ?? summary?.credit_used_paise ?? 0;
+  const leadsUsed =
+    wallet?.instagram_leads_used ?? summary?.searches_used ?? 0;
+  const budgetExhausted = effectiveLeadsRemaining <= 0;
+
+  return (
+    <div className="gd-analytics">
+      <div className="gd-metric-grid">
+        <Metric
+          title="Wallet balance"
+          icon={<Users />}
+          value={walletBalancePaise}
+          displayValue={`₹${(walletBalancePaise / 100).toFixed(2)}`}
+          detail={`${Math.floor(walletBalancePaise / 40)} total leads in wallet`}
+          tone="teal"
+        />
+        <Metric
+          title="Available under cap"
+          icon={<Sparkles />}
+          value={effectiveLeadsRemaining}
+          displayValue={`${effectiveLeadsRemaining} leads`}
+          detail={
+            wallet?.budget_cap_paise !== null && wallet?.budget_cap_paise !== undefined
+              ? `Cap ₹${(wallet.budget_cap_paise / 100).toFixed(2)} (₹${((wallet.cap_remaining_paise ?? 0) / 100).toFixed(2)} left)`
+              : "No cap set (full wallet)"
+          }
+        />
+        <Metric
+          title="Spent on IG leads"
+          icon={<ExternalLink />}
+          value={spentPaise}
+          displayValue={`₹${(spentPaise / 100).toFixed(2)}`}
+          detail={`${leadsUsed} leads delivered · ₹0.40/lead`}
+        />
+        <Metric title="Opened / sent" icon={<ShieldCheck />} value={sentCount} detail={`${draftedCount} DMs drafted`} />
+      </div>
+
+      <Panel
+        title="Wallet & Budget Cap"
+        subtitle="Set a spending cap on your purchased balance. Searches automatically stop when your cap or wallet reaches ₹0."
+        action={
+          <a
+            href="/pricing"
+            className="gd-secondary"
+            style={{ textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}
+          >
+            Top up leads
+          </a>
+        }
+      >
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <label className="gd-search" style={{ flex: "0 1 160px" }}>
+            <input
+              type="number"
+              min={0}
+              step="1"
+              value={capInput}
+              onChange={(e) => setCapInput(e.target.value)}
+              placeholder="Cap in ₹ (e.g. 5)"
+              aria-label="Budget cap in rupees"
+              style={{ width: "100%" }}
+            />
+          </label>
+          <button
+            type="button"
+            className="gd-primary"
+            disabled={savingCap}
+            onClick={() => {
+              const trimmed = capInput.trim();
+              void handleSaveCap(trimmed === "" ? null : Number(trimmed));
+            }}
+          >
+            {savingCap ? "Saving..." : "Save Cap"}
+          </button>
+          <button type="button" className="gd-secondary" disabled={savingCap} onClick={() => void handleSaveCap(5)}>
+            ₹5 Cap
+          </button>
+          <button type="button" className="gd-secondary" disabled={savingCap} onClick={() => void handleSaveCap(10)}>
+            ₹10 Cap
+          </button>
+          <button type="button" className="gd-secondary" disabled={savingCap} onClick={() => void handleSaveCap(null)}>
+            No Cap
+          </button>
+        </div>
+        {capNotice && (
+          <p style={{ marginTop: 10, fontSize: 11.5, color: "var(--gd-muted)" }}>{capNotice}</p>
+        )}
+      </Panel>
+
+      <Panel
+        title="Find public Instagram businesses"
+        subtitle="Searches public listings, filters out bloggers & meme pages, and drafts intro DMs in your voice."
+        action={
+          leads.length > 0 && (
+            <div style={{ display: "flex", gap: 6 }}>
+              <button
+                type="button"
+                className="gd-secondary"
+                onClick={async () => {
+                  await clearInstagramLeads();
+                  setLeads([]);
+                  setNotice("Cleared saved leads.");
+                }}
+              >
+                Clear
+              </button>
+              <button type="button" className="gd-secondary" onClick={() => onExport(leads)}>
+                <ArrowDownToLine aria-hidden="true" />
+                Export CSV
+              </button>
+            </div>
+          )
+        }
+      >
+        {INSTAGRAM_ONLY && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+              flexWrap: "wrap",
+              padding: "10px 14px",
+              borderRadius: 16,
+              border: "1px solid rgba(123, 92, 240, 0.25)",
+              background: "rgba(123, 92, 240, 0.08)",
+              fontSize: 12,
+              color: "var(--gd-ink)",
+            }}
+          >
+            <span>
+              <strong>Recommended:</strong> Log in to{" "}
+              <a
+                href="https://www.instagram.com/accounts/login/"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "#7B5CF0", fontWeight: 600, textDecoration: "underline" }}
+              >
+                instagram.com
+              </a>{" "}
+              in this browser so 1-click <strong>Open Instagram</strong> opens profiles &amp; DMs directly.
+            </span>
+          </div>
+        )}
+        <form onSubmit={handleFind} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <label className="gd-search" style={{ flex: "1 1 200px" }}>
+            <Search aria-hidden="true" />
+            <input
+              type="text"
+              value={niche}
+              onChange={(e) => setNiche(e.target.value)}
+              placeholder="Niche (e.g. Cafes & Restaurants)"
+              aria-label="Target niche"
+              style={{ width: "100%" }}
+            />
+          </label>
+          <label className="gd-search" style={{ flex: "0 1 160px" }}>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="City (e.g. Pune)"
+              aria-label="Target city"
+              style={{ width: "100%" }}
+            />
+          </label>
+          <button type="submit" className="gd-primary" disabled={scanning || budgetExhausted}>
+            {scanning ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
+            <span>
+              {scanning
+                ? "Finding..."
+                : budgetExhausted
+                  ? walletBalancePaise === 0 && spentPaise === 0
+                    ? "Buy Pack to Start"
+                    : walletBalancePaise >= 40
+                      ? "Cap Reached"
+                      : "Budget Exhausted"
+                  : "Find Leads"}
+            </span>
+          </button>
+        </form>
+        {budgetExhausted && (
+          <p style={{ marginTop: 10, fontSize: 12, color: walletBalancePaise === 0 && spentPaise === 0 ? "var(--gd-muted)" : "#b91c1c" }}>
+            {walletBalancePaise === 0 && spentPaise === 0 ? (
+              <>
+                No Instagram lead pack purchased yet.{" "}
+                <a href="/pricing" style={{ color: "#7B5CF0", fontWeight: 600, textDecoration: "underline" }}>
+                  Get 25 leads for ₹10
+                </a>{" "}
+                to start searching.
+              </>
+            ) : walletBalancePaise >= 40 ? (
+              <>
+                Your ₹{((wallet?.budget_cap_paise ?? 0) / 100).toFixed(2)} budget cap is reached (₹
+                {(walletBalancePaise / 100).toFixed(2)} still in wallet). Click <strong>No Cap</strong> or
+                raise your cap above to continue.
+              </>
+            ) : (
+              <>
+                0 leads remaining in your wallet.{" "}
+                <a href="/pricing" style={{ color: "#7B5CF0", fontWeight: 600, textDecoration: "underline" }}>
+                  Buy a lead pack
+                </a>{" "}
+                to continue.
+              </>
+            )}
+          </p>
+        )}
+        {notice && (
+          <p style={{ marginTop: 10, fontSize: 11.5, color: "var(--gd-muted)" }}>{notice}</p>
+        )}
+      </Panel>
+
+      <Panel title="Collected Leads" subtitle="Click Open Instagram to copy the intro DM and open their profile in 1 click.">
+        {loading ? (
+          <p className="gd-empty">Loading leads...</p>
+        ) : leads.length === 0 ? (
+          <p className="gd-empty">No leads saved yet — enter a niche &amp; city above and click Find Leads.</p>
+        ) : (
+          <div style={{ display: "grid", gap: 10 }}>
+            {leads.map((lead) => (
+              <div
+                key={lead.id}
+                style={{
+                  border: "1px solid var(--gd-line)",
+                  borderRadius: 16,
+                  padding: 13,
+                  background: "var(--gd-inner)",
+                  display: "grid",
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <div>
+                    <strong style={{ fontSize: 13 }}>{lead.name}</strong>{" "}
+                    <span style={{ fontSize: 11.5, color: "var(--gd-muted)" }}>
+                      {lead.handle} · {lead.city || city} · {lead.contact || "Instagram DM"}
+                    </span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                    <select
+                      value={lead.status}
+                      onChange={(e) => void handleStageChange(lead, e.target.value as InstagramLeadStatus)}
+                      aria-label={`Stage for ${lead.name}`}
+                      style={{
+                        borderRadius: 8,
+                        padding: "4px 8px",
+                        border: "1px solid var(--gd-line)",
+                        background: "var(--gd-surface)",
+                        color: "var(--gd-ink)",
+                        fontSize: 11,
+                      }}
+                    >
+                      {IG_STAGE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    {lead.status !== "sent" && (
+                      <button
+                        type="button"
+                        className="gd-secondary"
+                        onClick={() => void handleStageChange(lead, "sent")}
+                        style={{ minBlockSize: 32, padding: "4px 10px", fontSize: 11 }}
+                      >
+                        Mark as sent
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="gd-secondary"
+                      disabled={draftingId === lead.id}
+                      onClick={() => handleRegenerateDraft(lead)}
+                      style={{ minBlockSize: 32, padding: "4px 10px", fontSize: 11 }}
+                    >
+                      {draftingId === lead.id ? "Drafting..." : "Redraft"}
+                    </button>
+                    <button
+                      type="button"
+                      className="gd-primary"
+                      onClick={() => handleOpenInstagram(lead)}
+                      style={{ minBlockSize: 32, padding: "4px 12px", fontSize: 11 }}
+                    >
+                      {copiedId === lead.id ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                      <span>{copiedId === lead.id ? "Copied & Opened" : "Open Instagram"}</span>
+                    </button>
+                  </div>
+                </div>
+                {lead.bio && (
+                  <p style={{ fontSize: 11, color: "var(--gd-muted)" }}>{lead.bio}</p>
+                )}
+                <textarea
+                  rows={2}
+                  value={lead.draft_dm || ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setLeads((prev) => prev.map((l) => (l.id === lead.id ? { ...l, draft_dm: val } : l)));
+                  }}
+                  onBlur={(e) => {
+                    void updateInstagramLead({ id: lead.id, draft_dm: e.target.value });
+                  }}
+                  placeholder="Intro DM draft..."
+                  style={{
+                    width: "100%",
+                    borderRadius: 10,
+                    border: "1px solid var(--gd-line)",
+                    background: "var(--gd-surface)",
+                    padding: "8px 10px",
+                    fontSize: 11.5,
+                    color: "var(--gd-ink)",
+                    resize: "vertical",
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
+const LINKEDIN_SIGNAL_LABEL: Record<LinkedInOpportunity["signal_tier"], string> = {
+  explicit_demand: "Explicit Demand (Very High)",
+  existing_pain: "Existing Pain (High)",
+  competitor_dissatisfaction: "Competitor Pain (High)",
+  general_discussion: "Discussion (Medium)",
+};
+
+const LINKEDIN_STATUS_OPTIONS: Array<{ value: LinkedInOpportunityStatus; label: string }> = [
+  { value: "drafted", label: "Drafted" },
+  { value: "connection_pending", label: "Connection pending" },
+  { value: "interested", label: "Interested" },
+  { value: "needs_review", label: "Needs review" },
+  { value: "demo_requested", label: "Demo requested" },
+  { value: "not_interested", label: "Not interested" },
+  { value: "converted", label: "Converted" },
+];
+
+function LinkedInGrowthView({ onExport }: { onExport: (opps: LinkedInOpportunity[]) => void }) {
+  const [startup, setStartup] = useState<LinkedInStartupContext | null>(null);
+  const [suggestedQueries, setSuggestedQueries] = useState<string[]>([]);
+  const [queryInput, setQueryInput] = useState("");
+  const [opportunities, setOpportunities] = useState<LinkedInOpportunity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [scanning, setScanning] = useState(false);
+  const [draftingId, setDraftingId] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [showAssist, setShowAssist] = useState(false);
+  const [assistUrl, setAssistUrl] = useState("");
+  const [assistAuthor, setAssistAuthor] = useState("");
+  const [assistText, setAssistText] = useState("");
+  const [assisting, setAssisting] = useState(false);
+
+  const [showContentGen, setShowContentGen] = useState(false);
+  const [contentTheme, setContentTheme] = useState(
+    "Educational post sharing 3 practical ways to solve our target audience's core bottleneck",
+  );
+  const [generatedPost, setGeneratedPost] = useState("");
+  const [generatingPost, setGeneratingPost] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    listLinkedInOpportunities()
+      .then((res) => {
+        if (!active) return;
+        setStartup(res.startup);
+        setSuggestedQueries(res.suggested_queries || []);
+        setOpportunities(res.opportunities || []);
+      })
+      .catch((err) => {
+        if (active) setNotice(err instanceof Error ? err.message : "Could not load LinkedIn workflow.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleFind = async (overrideQuery?: string) => {
+    setScanning(true);
+    setNotice(null);
+    try {
+      const res = await findLinkedInOpportunities(overrideQuery ?? queryInput);
+      setStartup(res.startup);
+      setSuggestedQueries(res.suggested_queries || []);
+      setOpportunities(res.opportunities || []);
+      if (res.warning) {
+        setNotice(res.warning);
+      } else {
+        setNotice(
+          `Added ${res.added_count || 0} qualified opportunities (${res.skipped_irrelevant || 0} milestone/hiring/promo posts skipped) using ${res.startup.productName} onboarding context.`,
+        );
+      }
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not search LinkedIn opportunities.");
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const handleAssist = async () => {
+    if (!assistUrl.trim() || !assistText.trim()) {
+      setNotice("Paste both the LinkedIn post URL and post text.");
+      return;
+    }
+    setAssisting(true);
+    setNotice(null);
+    try {
+      const created = await assistLinkedInPost({
+        post_url: assistUrl.trim(),
+        post_text: assistText.trim(),
+        author_name: assistAuthor.trim() || undefined,
+      });
+      if (created) {
+        setOpportunities((prev) => [created, ...prev.filter((o) => o.id !== created.id)]);
+        setAssistUrl("");
+        setAssistAuthor("");
+        setAssistText("");
+        setShowAssist(false);
+        setNotice("Qualified post and drafted comment + transparent connection note.");
+      }
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not process pasted LinkedIn post.");
+    } finally {
+      setAssisting(false);
+    }
+  };
+
+  const handleGenerateContent = async () => {
+    setGeneratingPost(true);
+    setNotice(null);
+    try {
+      const res = await generateLinkedInPost(contentTheme);
+      setGeneratedPost(res.post_text);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : "Could not draft LinkedIn post.");
+    } finally {
+      setGeneratingPost(false);
+    }
+  };
+
+  const handleCopyAndOpen = async (opp: LinkedInOpportunity, kind: "comment" | "note" | "dm") => {
+    const text =
+      kind === "comment"
+        ? opp.draft_comment || ""
+        : kind === "note"
+          ? opp.draft_connection_note || ""
+          : opp.draft_dm || "";
+    const baseUrl = kind === "comment" ? opp.post_url : opp.profile_url || opp.post_url;
+    const sep = baseUrl.includes("#") ? "&" : "#";
+    const url = text ? `${baseUrl}${sep}norva_li=${encodeURIComponent(text)}` : baseUrl;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(`${opp.id}:${kind}`);
+      setNotice(
+        `Copied ${kind === "comment" ? "comment" : kind === "note" ? "connection note" : "DM"} for ${opp.author_name} — paste & send in LinkedIn.`,
+      );
+      setTimeout(() => setCopiedKey(null), 2500);
+    } catch {
+      // Ignore clipboard error
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleClear = async () => {
+    await clearLinkedInOpportunities();
+    setOpportunities([]);
+    setNotice("Cleared saved LinkedIn opportunities.");
+  };
+
+  return (
+    <div style={{ display: "grid", gap: 16 }}>
+      <Panel
+        title="LinkedIn Discovery & Assisted Growth"
+        subtitle={`Pulled from onboarding: ${startup?.productName || "Loading..."}${
+          startup?.targetAudience ? ` · ICP: ${startup.targetAudience}` : ""
+        }${startup?.goal ? ` · Goal: ${startup.goal}` : ""}${
+          startup?.tone ? ` · Voice: ${startup.tone}` : ""
+        }`}
+        action={
+          <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="gd-secondary"
+              onClick={() => setShowAssist((v) => !v)}
+              style={{ minBlockSize: 34, padding: "5px 10px", fontSize: 11.5 }}
+            >
+              {showAssist ? "Hide Paste" : "Assisted Paste"}
+            </button>
+            <button
+              type="button"
+              className="gd-secondary"
+              onClick={() => setShowContentGen((v) => !v)}
+              style={{ minBlockSize: 34, padding: "5px 10px", fontSize: 11.5 }}
+            >
+              <Sparkles aria-hidden="true" />
+              <span>{showContentGen ? "Hide Post Writer" : "Draft Original Post"}</span>
+            </button>
+            {opportunities.length > 0 && (
+              <button
+                type="button"
+                className="gd-secondary"
+                onClick={() => void handleClear()}
+                style={{ minBlockSize: 34, padding: "5px 10px", fontSize: 11.5 }}
+              >
+                Clear
+              </button>
+            )}
+            <button
+              type="button"
+              className="gd-secondary"
+              onClick={() => onExport(opportunities)}
+              disabled={opportunities.length === 0}
+              style={{ minBlockSize: 34, padding: "5px 10px", fontSize: 11.5 }}
+            >
+              <Download aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
+          </div>
+        }
+      >
+        {startup?.oneLiner && (
+          <p style={{ fontSize: 11.5, color: "var(--gd-muted)", marginBottom: 10 }}>
+            {startup.oneLiner}
+          </p>
+        )}
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 10, alignItems: "center" }}>
+          <label className="gd-search" style={{ margin: 0 }}>
+            <Search aria-hidden="true" />
+            <input
+              type="text"
+              value={queryInput}
+              onChange={(e) => setQueryInput(e.target.value)}
+              placeholder="Optional problem keyword (leave blank to auto-search from onboarding)"
+              aria-label="LinkedIn problem keyword"
+            />
+          </label>
+          <button
+            type="button"
+            className="gd-primary"
+            disabled={scanning}
+            onClick={() => void handleFind()}
+            style={{ minBlockSize: 38, padding: "0 16px" }}
+          >
+            {scanning ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Search aria-hidden="true" />}
+            <span>{scanning ? "Scanning..." : "Find Opportunities"}</span>
+          </button>
+        </div>
+
+        {suggestedQueries.length > 0 && (
+          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }}>
+            {suggestedQueries.slice(0, 3).map((q) => {
+              const stripped = q.replace(/^site:linkedin\.com\/posts\s*/i, "");
+              return (
+                <button
+                  key={q}
+                  type="button"
+                  className="gd-secondary"
+                  style={{ fontSize: 10.5, padding: "4px 9px", minBlockSize: 26 }}
+                  onClick={() => {
+                    setQueryInput(stripped);
+                    void handleFind(stripped);
+                  }}
+                >
+                  {stripped}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {showAssist && (
+          <div
+            style={{
+              marginTop: 12,
+              padding: 12,
+              borderRadius: 12,
+              border: "1px solid var(--gd-line)",
+              background: "var(--gd-surface)",
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            <strong style={{ fontSize: 12 }}>
+              Assisted Mode: Paste a post you spotted in LinkedIn or Sales Navigator
+            </strong>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 200px", gap: 8 }}>
+              <input
+                type="url"
+                value={assistUrl}
+                onChange={(e) => setAssistUrl(e.target.value)}
+                placeholder="https://www.linkedin.com/posts/..."
+                style={{
+                  borderRadius: 8,
+                  padding: "7px 10px",
+                  border: "1px solid var(--gd-line)",
+                  background: "var(--gd-surface)",
+                  color: "var(--gd-ink)",
+                  fontSize: 12,
+                }}
+              />
+              <input
+                type="text"
+                value={assistAuthor}
+                onChange={(e) => setAssistAuthor(e.target.value)}
+                placeholder="Author name (optional)"
+                style={{
+                  borderRadius: 8,
+                  padding: "7px 10px",
+                  border: "1px solid var(--gd-line)",
+                  background: "var(--gd-surface)",
+                  color: "var(--gd-ink)",
+                  fontSize: 12,
+                }}
+              />
+            </div>
+            <textarea
+              value={assistText}
+              onChange={(e) => setAssistText(e.target.value)}
+              rows={3}
+              placeholder="Paste the LinkedIn post text here..."
+              style={{
+                borderRadius: 8,
+                padding: "8px 10px",
+                border: "1px solid var(--gd-line)",
+                background: "var(--gd-surface)",
+                color: "var(--gd-ink)",
+                fontSize: 12,
+              }}
+            />
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                className="gd-primary"
+                onClick={() => void handleAssist()}
+                disabled={assisting}
+                style={{ minBlockSize: 34, padding: "0 14px", fontSize: 11.5 }}
+              >
+                {assisting ? "Qualifying..." : "Qualify & Draft"}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {showContentGen && (
+          <div
+            style={{
+              marginTop: 12,
+              padding: 12,
+              borderRadius: 12,
+              border: "1px solid var(--gd-line)",
+              background: "var(--gd-surface)",
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            <strong style={{ fontSize: 12 }}>
+              Original LinkedIn Post (Grounded in {startup?.productName || "your startup"} facts)
+            </strong>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8 }}>
+              <input
+                type="text"
+                value={contentTheme}
+                onChange={(e) => setContentTheme(e.target.value)}
+                style={{
+                  borderRadius: 8,
+                  padding: "7px 10px",
+                  border: "1px solid var(--gd-line)",
+                  background: "var(--gd-surface)",
+                  color: "var(--gd-ink)",
+                  fontSize: 12,
+                }}
+              />
+              <button
+                type="button"
+                className="gd-primary"
+                onClick={() => void handleGenerateContent()}
+                disabled={generatingPost}
+                style={{ minBlockSize: 34, padding: "0 14px", fontSize: 11.5 }}
+              >
+                {generatingPost ? "Writing..." : "Generate Post"}
+              </button>
+            </div>
+            {generatedPost && (
+              <textarea
+                value={generatedPost}
+                onChange={(e) => setGeneratedPost(e.target.value)}
+                rows={5}
+                style={{
+                  borderRadius: 8,
+                  padding: "8px 10px",
+                  border: "1px solid var(--gd-line)",
+                  background: "var(--gd-surface)",
+                  color: "var(--gd-ink)",
+                  fontSize: 12,
+                }}
+              />
+            )}
+          </div>
+        )}
+
+        {notice && (
+          <p style={{ marginTop: 10, fontSize: 11.5, color: "var(--gd-muted)" }} role="status">
+            {notice}
+          </p>
+        )}
+      </Panel>
+
+      <Panel
+        title="Qualified LinkedIn Opportunities"
+        subtitle="Celebration/hiring posts are skipped. Verify post dates before sending; you click Send."
+      >
+        {loading ? (
+          <p className="gd-empty">Loading LinkedIn opportunities...</p>
+        ) : opportunities.length === 0 ? (
+          <p className="gd-empty">
+            No opportunities yet. Click Find Opportunities to search from your onboarding startup info, or use Assisted Paste.
+          </p>
+        ) : (
+          <div style={{ display: "grid", gap: 12 }}>
+            {opportunities.map((opp) => (
+              <div
+                key={opp.id}
+                style={{
+                  border: "1px solid var(--gd-line)",
+                  borderRadius: 14,
+                  padding: 14,
+                  background: "var(--gd-surface)",
+                  display: "grid",
+                  gap: 8,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ flex: 1, minWidth: 240 }}>
+                    <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: 13 }}>{opp.author_name}</strong>
+                      <span style={{ fontSize: 11, color: "var(--gd-muted)" }}>{opp.author_handle}</span>
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          padding: "2px 8px",
+                          borderRadius: 999,
+                          background: "rgba(99, 102, 241, 0.14)",
+                          fontWeight: 600,
+                        }}
+                      >
+                        {LINKEDIN_SIGNAL_LABEL[opp.signal_tier]}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          padding: "2px 8px",
+                          borderRadius: 999,
+                          border: "1px solid var(--gd-line)",
+                          color: "var(--gd-muted)",
+                        }}
+                      >
+                        {opp.published_label || "Needs date check"}
+                      </span>
+                    </div>
+                    {opp.post_excerpt && (
+                      <p style={{ fontSize: 11.5, color: "var(--gd-muted)", marginTop: 4 }}>
+                        “{opp.post_excerpt}”
+                      </p>
+                    )}
+                  </div>
+
+                  <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+                    <select
+                      value={opp.status}
+                      onChange={(e) => {
+                        const next = e.target.value as LinkedInOpportunityStatus;
+                        setOpportunities((prev) =>
+                          prev.map((o) => (o.id === opp.id ? { ...o, status: next } : o)),
+                        );
+                        void updateLinkedInOpportunity({ id: opp.id, status: next });
+                      }}
+                      aria-label={`CRM status for ${opp.author_name}`}
+                      style={{
+                        borderRadius: 8,
+                        padding: "5px 8px",
+                        border: "1px solid var(--gd-line)",
+                        background: "var(--gd-surface)",
+                        color: "var(--gd-ink)",
+                        fontSize: 11,
+                      }}
+                    >
+                      {LINKEDIN_STATUS_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="gd-secondary"
+                      disabled={draftingId === opp.id}
+                      onClick={() => {
+                        setDraftingId(opp.id);
+                        void redraftLinkedInOpportunity(opp.id)
+                          .then((updated) => {
+                            if (updated) {
+                              setOpportunities((prev) =>
+                                prev.map((o) => (o.id === opp.id ? updated : o)),
+                              );
+                            }
+                          })
+                          .finally(() => setDraftingId(null));
+                      }}
+                      style={{ minBlockSize: 32, padding: "4px 10px", fontSize: 11 }}
+                    >
+                      {draftingId === opp.id ? "Drafting..." : "Redraft"}
+                    </button>
+                    <button
+                      type="button"
+                      className="gd-primary"
+                      onClick={() => void handleCopyAndOpen(opp, "comment")}
+                      style={{ minBlockSize: 32, padding: "4px 12px", fontSize: 11 }}
+                    >
+                      {copiedKey === `${opp.id}:comment` ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+                      <span>{copiedKey === `${opp.id}:comment` ? "Copied & Opened" : "Open Post"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <textarea
+                  rows={2}
+                  value={opp.draft_comment || ""}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setOpportunities((prev) =>
+                      prev.map((o) => (o.id === opp.id ? { ...o, draft_comment: val } : o)),
+                    );
+                  }}
+                  onBlur={(e) => {
+                    void updateLinkedInOpportunity({ id: opp.id, draft_comment: e.target.value });
+                  }}
+                  placeholder="Comment draft..."
+                  style={{
+                    width: "100%",
+                    borderRadius: 10,
+                    border: "1px solid var(--gd-line)",
+                    background: "var(--gd-surface)",
+                    padding: "8px 10px",
+                    fontSize: 11.5,
+                    color: "var(--gd-ink)",
+                    resize: "vertical",
+                  }}
+                />
+                <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: 8, alignItems: "center" }}>
+                  <input
+                    type="text"
+                    value={opp.draft_connection_note || ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setOpportunities((prev) =>
+                        prev.map((o) =>
+                          o.id === opp.id ? { ...o, draft_connection_note: val } : o,
+                        ),
+                      );
+                    }}
+                    onBlur={(e) => {
+                      void updateLinkedInOpportunity({
+                        id: opp.id,
+                        draft_connection_note: e.target.value,
+                      });
+                    }}
+                    placeholder="Transparent manual connection note..."
+                    style={{
+                      borderRadius: 8,
+                      border: "1px solid var(--gd-line)",
+                      background: "var(--gd-surface)",
+                      padding: "6px 10px",
+                      fontSize: 11,
+                      color: "var(--gd-ink)",
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="gd-secondary"
+                    onClick={() => void handleCopyAndOpen(opp, "note")}
+                    style={{ minBlockSize: 30, padding: "4px 10px", fontSize: 11 }}
+                  >
+                    {copiedKey === `${opp.id}:note` ? "Copied Note" : "Copy Note & Profile"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
 function useNavigationReducedMotion(motion: boolean) {
   const [reduced, setReduced] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -1578,6 +2664,22 @@ const views = [
     prompt: "Which replies are waiting?",
   },
   {
+    id: "leads",
+    label: "Instagram Leads",
+    short: "Leads",
+    icon: Users,
+    description: "",
+    prompt: "Find public Instagram business leads.",
+  },
+  {
+    id: "linkedin",
+    label: "LinkedIn Growth",
+    short: "LinkedIn",
+    icon: Linkedin,
+    description: "",
+    prompt: "Find LinkedIn prospects & draft replies from onboarding.",
+  },
+  {
     id: "account",
     label: "Account Settings",
     short: "Account",
@@ -1587,13 +2689,18 @@ const views = [
   },
 ] as const;
 
-const dockViews = views.slice(0, 4);
+const INSTAGRAM_ONLY = import.meta.env.VITE_INSTAGRAM_ONLY === "true";
+
+const dockViews = INSTAGRAM_ONLY ? views.filter((v) => v.id === "leads") : views.slice(0, 6);
 
 const routeOrder: View[] = views.map((view) => view.id);
 
 function routeFromHash(): View {
-  if (typeof location === "undefined") return "command";
+  if (typeof location === "undefined") return INSTAGRAM_ONLY ? "leads" : "command";
   const id = location.hash.slice(1);
+  if (INSTAGRAM_ONLY) {
+    return id === "account" ? "account" : "leads";
+  }
   return routeOrder.find((view) => view === id) ?? "command";
 }
 
@@ -2016,14 +3123,16 @@ export function GlassyDashboard({
                       Export CSV
                     </button>
                   )}
-                  <button
-                    type="button"
-                    className="gd-icon-button"
-                    aria-label={"Search " + workspaceName + " views"}
-                    onClick={() => setModal("search")}
-                  >
-                    <Search aria-hidden="true" />
-                  </button>
+                  {!INSTAGRAM_ONLY && (
+                    <button
+                      type="button"
+                      className="gd-icon-button"
+                      aria-label={"Search " + workspaceName + " views"}
+                      onClick={() => setModal("search")}
+                    >
+                      <Search aria-hidden="true" />
+                    </button>
+                  )}
                   <button
                     title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
                     type="button"
@@ -2033,18 +3142,20 @@ export function GlassyDashboard({
                   >
                     {theme === "light" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
                   </button>
-                  <button
-                    type="button"
-                    className="gd-icon-button gd-notices"
-                    aria-label="Notifications"
-                    onClick={() => {
-                      setReadNotices(true);
-                      setModal("notifications");
-                    }}
-                  >
-                    <Bell aria-hidden="true" />
-                    {!readNotices && reviewCount > 0 && <i aria-hidden="true" />}
-                  </button>
+                  {!INSTAGRAM_ONLY && (
+                    <button
+                      type="button"
+                      className="gd-icon-button gd-notices"
+                      aria-label="Notifications"
+                      onClick={() => {
+                        setReadNotices(true);
+                        setModal("notifications");
+                      }}
+                    >
+                      <Bell aria-hidden="true" />
+                      {!readNotices && reviewCount > 0 && <i aria-hidden="true" />}
+                    </button>
+                  )}
                   {userName && (
                     <button
                       type="button"
@@ -2068,6 +3179,53 @@ export function GlassyDashboard({
                   <AnalyticsView period={period} type={view} />
                 )}
                 {view === "operations" && <OperationsView work={work} inspect={inspect} />}
+                {view === "leads" && (
+                  <InstagramLeadsView
+                    onExport={(rows) =>
+                      saveCsv("norva-instagram-leads.csv", [
+                        ["Name", "Handle", "Instagram URL", "Category", "City", "Contact", "Bio", "Status"],
+                        ...rows.map((r) => [
+                          r.name,
+                          r.handle,
+                          r.instagram_url,
+                          r.category || "",
+                          r.city || "",
+                          r.contact || "",
+                          r.bio || "",
+                          r.status,
+                        ]),
+                      ])
+                    }
+                  />
+                )}
+                {view === "linkedin" && (
+                  <LinkedInGrowthView
+                    onExport={(rows) =>
+                      saveCsv("norva-linkedin-opportunities.csv", [
+                        [
+                          "Author",
+                          "Handle",
+                          "Signal Tier",
+                          "Published",
+                          "Post URL",
+                          "Comment Draft",
+                          "Connection Note",
+                          "Status",
+                        ],
+                        ...rows.map((r) => [
+                          r.author_name,
+                          r.author_handle || "",
+                          r.signal_tier,
+                          r.published_label || "",
+                          r.post_url,
+                          r.draft_comment || "",
+                          r.draft_connection_note || "",
+                          r.status,
+                        ]),
+                      ])
+                    }
+                  />
+                )}
                 {view === "account" && (
                   <div
                     style={{

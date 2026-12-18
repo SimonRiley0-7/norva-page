@@ -37,7 +37,15 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
 
   // Workspace Onboarding state (synced with Supabase + localStorage fallback)
   const [onboardingData, setOnboardingData] = useState<OnboardingData | null>(null);
-  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [onboardingStep] = useState<1 | 2 | 3 | 4 | 5>(() => {
+    const raw = new URLSearchParams(window.location.search).get('onboardingStep');
+    const num = Number(raw);
+    return num === 4 || num === 5 ? num : 1;
+  });
+  const [showOnboarding, setShowOnboarding] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.has('reddit') || params.has('onboardingStep');
+  });
 
   const loadSessionAndProfile = useCallback(async () => {
     if (!supabase) {
@@ -219,6 +227,7 @@ export function AppDashboardPage({ onRequireLogin }: { onRequireLogin: () => voi
       <OnboardingWizard
         userName={profile.full_name || 'Founder'}
         initialData={onboardingData ?? undefined}
+        initialStep={onboardingStep}
         onComplete={handleOnboardingComplete}
       />
     );

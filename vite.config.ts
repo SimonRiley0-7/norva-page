@@ -15,7 +15,15 @@ function localApiPlugin(): Plugin {
 
       server.middlewares.use(async (req, res, next) => {
         const urlPath = req.url?.split('?')[0]
-        if (urlPath !== '/api/waitlist' && urlPath !== '/api/contact' && urlPath !== '/api/admin') {
+        if (
+          urlPath !== '/api/waitlist' &&
+          urlPath !== '/api/contact' &&
+          urlPath !== '/api/admin' &&
+          urlPath !== '/api/reddit-auth' &&
+          urlPath !== '/api/reddit-discover' &&
+          urlPath !== '/api/instagram-leads' &&
+          urlPath !== '/api/razorpay'
+        ) {
           return next()
         }
 
@@ -47,7 +55,15 @@ function localApiPlugin(): Plugin {
                 ? '/api/waitlist.ts'
                 : urlPath === '/api/contact'
                   ? '/api/contact.ts'
-                  : '/api/admin.ts'
+                  : urlPath === '/api/reddit-auth'
+                    ? '/api/reddit-auth.ts'
+                    : urlPath === '/api/reddit-discover'
+                      ? '/api/reddit-discover.ts'
+                      : urlPath === '/api/instagram-leads'
+                        ? '/api/instagram-leads.ts'
+                        : urlPath === '/api/razorpay'
+                          ? '/api/razorpay.ts'
+                          : '/api/admin.ts'
             const mod = await server.ssrLoadModule(modPath)
             await mod.default(reqWithBody, resWithHelpers)
           } catch (err) {

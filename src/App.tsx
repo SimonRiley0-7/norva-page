@@ -15,10 +15,14 @@ import { Footer } from './components/Footer';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ExamplesPage } from './pages/ExamplesPage';
+import { PricingPage } from './pages/PricingPage';
 import { ContactPage } from './pages/ContactPage';
 import { AdminPage } from './pages/AdminPage';
+import { AdminInstagramPage } from './pages/AdminInstagramPage';
 import { LoginPage } from './pages/LoginPage';
 import { AppDashboardPage } from './pages/AppDashboardPage';
+
+const INSTAGRAM_ONLY = import.meta.env.VITE_INSTAGRAM_ONLY === 'true';
 
 function normalizePath(pathname: string) {
   const clean = pathname.replace(/\/+$/, '');
@@ -38,6 +42,10 @@ const ROUTE_META: Record<
     title: 'Real Reply Examples — Norva',
     description:
       'See how Norva sounds like you across Reddit, X, and LinkedIn — helping first, pitching only when it fits, and attributing signups and downloads.',
+  },
+  '/pricing': {
+    title: 'Pricing — Norva',
+    description: 'Simple pay-as-you-go Instagram lead pricing — ₹100 for 250 leads or custom Enterprise.',
   },
   '/contact': {
     title: 'Contact — Norva',
@@ -67,6 +75,11 @@ const ROUTE_META: Record<
   '/admin': {
     title: 'Founder Console — Norva',
     description: 'Norva admin console.',
+    robots: 'noindex, nofollow',
+  },
+  '/admin/instagram': {
+    title: 'Instagram Pilot Tracking — Norva',
+    description: 'Norva Instagram tracking console.',
     robots: 'noindex, nofollow',
   },
 };
@@ -140,17 +153,44 @@ export function App() {
       <Navbar currentPath={currentPath} onNavigate={navigate} />
       <main className="relative z-10">
         {currentPath === '/admin' ? (
-          <AdminPage onNavigateHome={() => navigate('/')} />
+          INSTAGRAM_ONLY ? (
+            <AdminInstagramPage
+              onNavigateAdmin={() => navigate('/admin')}
+              onNavigateHome={() => navigate('/')}
+            />
+          ) : (
+            <AdminPage
+              onNavigateHome={() => navigate('/')}
+              onNavigateInstagramAdmin={() => navigate('/admin/instagram')}
+            />
+          )
+        ) : currentPath === '/admin/instagram' ? (
+          <AdminInstagramPage
+            onNavigateAdmin={() => navigate('/admin')}
+            onNavigateHome={() => navigate('/')}
+          />
         ) : currentPath === '/login' ? (
-          <LoginPage onSuccess={() => navigate('/app')} />
+          <LoginPage
+            onSuccess={() => {
+              const dest =
+                sessionStorage.getItem('norva_post_login_redirect') ||
+                (INSTAGRAM_ONLY ? '/app#leads' : '/app');
+              sessionStorage.removeItem('norva_post_login_redirect');
+              navigate(dest);
+            }}
+          />
         ) : currentPath === '/app' ? (
           <AppDashboardPage onRequireLogin={() => navigate('/login')} />
+        ) : INSTAGRAM_ONLY ? (
+          <PricingPage onNavigate={navigate} />
         ) : currentPath === '/privacy' ? (
           <PrivacyPage />
         ) : currentPath === '/terms' ? (
           <TermsPage />
         ) : currentPath === '/examples' ? (
           <ExamplesPage onJoinBeta={scrollToBeta} />
+        ) : currentPath === '/pricing' ? (
+          <PricingPage onNavigate={navigate} />
         ) : currentPath === '/contact' ? (
           <ContactPage />
         ) : (
