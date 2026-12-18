@@ -84,11 +84,11 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
         {/* Right CTA + Mobile Menu Button */}
         <div className="flex items-center gap-2.5">
           <a
-            href="/#beta-waitlist"
-            onClick={(e) => handleLink(e, '/#beta-waitlist')}
+            href="/login"
+            onClick={(e) => handleLink(e, '/login')}
             className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
           >
-            Join Beta
+            Sign In
             <ArrowRight className="h-3.5 w-3.5" />
           </a>
 
