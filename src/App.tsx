@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { supabase } from './lib/supabase';
 import { Background } from './components/Background';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -95,6 +96,23 @@ export function App() {
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  // Handle Supabase OAuth / magic-link callback if it lands on /#access_token=...
+  useEffect(() => {
+    if (!supabase || typeof window === 'undefined') return;
+    if (!window.location.hash.includes('access_token=')) return;
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
+        const dest =
+          sessionStorage.getItem('norva_post_login_redirect') ||
+          (INSTAGRAM_ONLY ? '/app#leads' : '/app');
+        sessionStorage.removeItem('norva_post_login_redirect');
+        window.history.replaceState(null, '', dest);
+        setCurrentPath(normalizePath(dest.split('#')[0] || '/app'));
+      }
+    });
+    return () => sub.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
