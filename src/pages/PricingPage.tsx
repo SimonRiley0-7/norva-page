@@ -18,7 +18,7 @@ const PACK_STEPS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 const PRESET_AMOUNTS = [100, 300, 500, 900];
 
 function getLeadsForPack(amountInr: number): number {
-  return 250 + ((amountInr - 100) / 100) * 100;
+  return (amountInr / 100) * 250;
 }
 
 function loadRazorpayScript(): Promise<boolean> {
@@ -321,10 +321,10 @@ export function PricingPage({
                 />
                 <div className="mt-2.5 flex justify-between text-[11px] font-medium tabular-nums text-[#8E8E98]">
                   <span>₹100 · 250</span>
-                  <span>₹300 · 450</span>
-                  <span>₹500 · 650</span>
-                  <span>₹700 · 850</span>
-                  <span>₹900 · 1,050</span>
+                  <span>₹300 · 750</span>
+                  <span>₹500 · 1,250</span>
+                  <span>₹700 · 1,750</span>
+                  <span>₹900 · 2,250</span>
                 </div>
               </div>
             </div>
