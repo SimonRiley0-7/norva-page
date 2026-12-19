@@ -1204,28 +1204,6 @@ export function OnboardingWizard({
                   <motion.button
                     whileTap={{ scale: 0.96 }}
                     type="button"
-                    disabled={redditLoading}
-                    onClick={handleUseRedditForStyle}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium disabled:opacity-60 ${redditConnected
-                      ? 'border-emerald-600 bg-emerald-500/10 text-emerald-700'
-                      : 'border-[#E8E6E1] bg-white text-[#17171C] hover:border-[#FF4500]/50'
-                      }`}
-                  >
-                    {redditLoading ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#FF4500]" />
-                    ) : (
-                      <RedditIcon className="h-3.5 w-3.5 text-[#FF4500]" />
-                    )}
-                    <span>
-                      {redditConnected && redditStatus?.username
-                        ? `Use Reddit (u/${redditStatus.username})`
-                        : 'Use Reddit'}
-                    </span>
-                  </motion.button>
-
-                  <motion.button
-                    whileTap={{ scale: 0.96 }}
-                    type="button"
                     onClick={() => setShowPasteBox((v) => !v)}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E6E1] bg-white px-3 py-1.5 text-xs font-medium text-[#17171C]"
                   >
