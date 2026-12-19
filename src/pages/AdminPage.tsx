@@ -810,21 +810,32 @@ export function AdminPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-black/[0.05] text-sm">
-                  {platforms.map((p) => (
-                    <tr key={p.platform} className="hover:bg-white/40">
-                      <td className="py-3.5 pr-4 font-semibold text-[#17171C]">
-                        {formatPlatformName(p.platform)}
-                      </td>
-                      <td className="px-4 py-3.5 text-[#5A5A66]">{p.actions_count}</td>
-                      <td className="px-4 py-3.5 text-[#5A5A66]">{p.quantity_total}</td>
-                      <td className="px-4 py-3.5 font-medium text-[#17171C]">{formatInr(p.charged_paise)}</td>
-                      <td className="px-4 py-3.5 text-[#5A5A66]">{formatInr(p.api_cost_paise)}</td>
-                      <td className="px-4 py-3.5 font-medium text-emerald-700">
-                        {formatInr(p.contribution_paise)}
-                      </td>
-                      <td className="py-3.5 pl-4 font-mono text-xs text-[#17171C]">{p.margin_pct}%</td>
-                    </tr>
-                  ))}
+                  {(['x', 'linkedin', 'reddit', 'ai'] as const).map((platId) => {
+                    const p = platforms.find((row) => row.platform === platId) || {
+                      platform: platId,
+                      actions_count: 0,
+                      quantity_total: 0,
+                      charged_paise: 0,
+                      api_cost_paise: 0,
+                      contribution_paise: 0,
+                      margin_pct: 0,
+                    };
+                    return (
+                      <tr key={p.platform} className="hover:bg-white/40">
+                        <td className="py-3.5 pr-4 font-semibold text-[#17171C]">
+                          {formatPlatformName(p.platform)}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#5A5A66]">{p.actions_count}</td>
+                        <td className="px-4 py-3.5 text-[#5A5A66]">{p.quantity_total}</td>
+                        <td className="px-4 py-3.5 font-medium text-[#17171C]">{formatInr(p.charged_paise)}</td>
+                        <td className="px-4 py-3.5 text-[#5A5A66]">{formatInr(p.api_cost_paise)}</td>
+                        <td className="px-4 py-3.5 font-medium text-emerald-700">
+                          {formatInr(p.contribution_paise)}
+                        </td>
+                        <td className="py-3.5 pl-4 font-mono text-xs text-[#17171C]">{p.margin_pct}%</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
