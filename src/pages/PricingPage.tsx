@@ -14,11 +14,10 @@ declare global {
   }
 }
 
-const PACK_STEPS = [10, 100, 200, 300, 400, 500, 600, 700, 800, 900];
-const PRESET_AMOUNTS = [10, 300, 500, 900];
+const PACK_STEPS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+const PRESET_AMOUNTS = [100, 300, 500, 900];
 
 function getLeadsForPack(amountInr: number): number {
-  if (amountInr === 10) return 25;
   return 250 + ((amountInr - 100) / 100) * 100;
 }
 
@@ -87,13 +86,13 @@ export function PricingPage({
   onNavigate: (path: string) => void;
 }) {
   const reduce = useReducedMotion() ?? false;
-  const [stepIndex, setStepIndex] = useState(0); // Default ₹10 = 25 leads (testing pack)
+  const [stepIndex, setStepIndex] = useState(0); // Default ₹100 = 250 leads
   const [sweepKey, setSweepKey] = useState(0);
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const amount = PACK_STEPS[stepIndex] ?? 10;
+  const amount = PACK_STEPS[stepIndex] ?? 100;
   const leadsCount = getLeadsForPack(amount);
   const perLeadCost = (amount / leadsCount).toFixed(2);
   const progressPct = (stepIndex / (PACK_STEPS.length - 1)) * 100;
@@ -321,7 +320,7 @@ export function PricingPage({
                   className="h-2 w-full cursor-pointer appearance-none rounded-full accent-[#7B5CF0]"
                 />
                 <div className="mt-2.5 flex justify-between text-[11px] font-medium tabular-nums text-[#8E8E98]">
-                  <span>₹10 · 25</span>
+                  <span>₹100 · 250</span>
                   <span>₹300 · 450</span>
                   <span>₹500 · 650</span>
                   <span>₹700 · 850</span>

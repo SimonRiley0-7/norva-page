@@ -46,7 +46,6 @@ function parseBody(body: VercelRequest['body']): Record<string, unknown> {
 }
 
 function getLeadsForPack(amountInr: number): number | null {
-  if (amountInr === 10) return 25; // Testing pack: ₹10 = 25 leads (₹0.40 / lead)
   if (amountInr >= 100 && amountInr <= 900 && amountInr % 100 === 0) {
     return 250 + ((amountInr - 100) / 100) * 100;
   }

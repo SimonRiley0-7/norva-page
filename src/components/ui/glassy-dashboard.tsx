@@ -1927,7 +1927,7 @@ function InstagramLeadsView({ onExport }: { onExport: (leads: InstagramLead[]) =
               <>
                 No Instagram lead pack purchased yet.{" "}
                 <a href="/pricing" style={{ color: "#7B5CF0", fontWeight: 600, textDecoration: "underline" }}>
-                  Get 25 leads for ₹10
+                  Get 250 leads for ₹100
                 </a>{" "}
                 to start searching.
               </>
