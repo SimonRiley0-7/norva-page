@@ -138,7 +138,33 @@ const TONE_OPTIONS: {
     },
   ];
 
-const AUDIENCE_CHIPS = ['SaaS Founders', 'Indie Hackers', 'Developers', 'Creators', 'macOS Users'];
+const AUDIENCE_CHIPS = [
+  'Local Businesses',
+  'Office Professionals',
+  'SaaS Founders',
+  'Creators',
+  'E-commerce Brands',
+];
+
+function suggestAudienceFromProduct(name: string, desc: string): string {
+  const text = `${name} ${desc}`.toLowerCase();
+  if (/\b(office|agentic|spreadsheet|ops|operations|workflow|admin|workspace|assistant|team)\b/.test(text)) {
+    return 'Office Professionals, Operations Managers, Executive Assistants';
+  }
+  if (/\b(cafe|restaurant|salon|spa|gym|studio|local|shop|retail|store|clinic|dental)\b/.test(text)) {
+    return 'Local Cafes & Restaurants, Salons & Studios, Small Business Owners';
+  }
+  if (/\b(recruit|hiring|hr|interview|candidate|talent)\b/.test(text)) {
+    return 'Recruiters, HR Managers, Talent Acquisition Leads';
+  }
+  if (/\b(dev|developer|api|sdk|code|github|engineer|infra|cli)\b/.test(text)) {
+    return 'Software Developers, Engineering Leads, Indie Hackers';
+  }
+  if (/\b(d2c|ecommerce|shopify|storefront|brand|fashion|skincare)\b/.test(text)) {
+    return 'D2C Founders, E-commerce Brands, Growth Marketers';
+  }
+  return 'Founders, Small Business Owners, Growth Leads';
+}
 
 const APPLE_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -788,14 +814,24 @@ export function OnboardingWizard({
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.18, duration: 0.3, ease: APPLE_EASE }}
                   >
-                    <label className="mb-1.5 block text-xs font-medium text-[#5A5A66]">
-                      Who is it for?
-                    </label>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <label className="text-xs font-medium text-[#5A5A66]">
+                        Who is it for?
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setAudience(suggestAudienceFromProduct(productName, oneLiner))}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#7B5CF0]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#7B5CF0] transition-colors hover:bg-[#7B5CF0]/15"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        <span>Auto-suggest from product</span>
+                      </button>
+                    </div>
                     <input
                       type="text"
                       value={audience}
                       onChange={(e) => setAudience(e.target.value)}
-                      placeholder="e.g. Early-stage SaaS founders"
+                      placeholder="Type your target customers or click Auto-suggest"
                       className="w-full rounded-2xl border border-[#E8E6E1] bg-white/90 px-4 py-2.5 text-sm text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:outline-none"
                     />
                     <div className="mt-2 flex flex-wrap gap-1.5">
