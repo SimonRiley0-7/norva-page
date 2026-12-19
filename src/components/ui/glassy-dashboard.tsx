@@ -1571,16 +1571,32 @@ const IG_STAGE_OPTIONS: Array<{ value: InstagramLeadStatus; label: string }> = [
   { value: "not_interested", label: "Not interested / Closed" },
 ];
 
+const IG_CACHE_KEY = "norva_ig_leads_cache_v1";
+
 function InstagramLeadsView({ onExport }: { onExport: (leads: InstagramLead[]) => void }) {
+  const cachedInit = (() => {
+    try {
+      const raw = sessionStorage.getItem(IG_CACHE_KEY);
+      if (raw) return JSON.parse(raw) as { leads?: InstagramLead[]; summary?: InstagramCustomerSummary | null };
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  })();
+
   const [niche, setNiche] = useState("Cafes & Restaurants");
   const [city, setCity] = useState("Pune");
-  const [leads, setLeads] = useState<InstagramLead[]>([]);
-  const [summary, setSummary] = useState<InstagramCustomerSummary | null>(null);
+  const [leads, setLeads] = useState<InstagramLead[]>(cachedInit?.leads || []);
+  const [summary, setSummary] = useState<InstagramCustomerSummary | null>(cachedInit?.summary || null);
   const [wallet, setWallet] = useState<UserWalletState | null>(null);
-  const [capInput, setCapInput] = useState("");
+  const [capInput, setCapInput] = useState(() =>
+    cachedInit?.summary?.budget_cap_paise !== null && cachedInit?.summary?.budget_cap_paise !== undefined
+      ? String(cachedInit.summary.budget_cap_paise / 100)
+      : "",
+  );
   const [savingCap, setSavingCap] = useState(false);
   const [capNotice, setCapNotice] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!cachedInit);
   const [scanning, setScanning] = useState(false);
   const [notice, setNotice] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -1598,14 +1614,22 @@ function InstagramLeadsView({ onExport }: { onExport: (leads: InstagramLead[]) =
 
   useEffect(() => {
     let active = true;
-    Promise.all([listInstagramLeads(), getUserWallet().catch(() => null)])
-      .then(([res, w]) => {
+    listInstagramLeads()
+      .then((res) => {
         if (!active) return;
         setLeads(res.leads);
-        if (res.summary) setSummary(res.summary);
-        if (w) {
-          setWallet(w);
-          setCapInput(w.budget_cap_paise !== null ? String(w.budget_cap_paise / 100) : "");
+        if (res.summary) {
+          setSummary(res.summary);
+          setCapInput(
+            res.summary.budget_cap_paise !== null && res.summary.budget_cap_paise !== undefined
+              ? String(res.summary.budget_cap_paise / 100)
+              : "",
+          );
+        }
+        try {
+          sessionStorage.setItem(IG_CACHE_KEY, JSON.stringify({ leads: res.leads, summary: res.summary ?? null }));
+        } catch {
+          // Ignore storage errors
         }
       })
       .catch(() => {
@@ -1705,6 +1729,10 @@ function InstagramLeadsView({ onExport }: { onExport: (leads: InstagramLead[]) =
     }
   };
 
+  const effectiveCapPaise =
+    wallet !== null ? wallet.budget_cap_paise : (summary?.budget_cap_paise ?? null);
+  const effectiveCapRemainingPaise =
+    wallet !== null ? wallet.cap_remaining_paise : (summary?.cap_remaining_paise ?? null);
   const draftedCount = leads.filter((l) => Boolean(l.draft_dm)).length;
   const sentCount = leads.filter((l) => l.status === "sent").length;
   const effectiveLeadsRemaining =
@@ -1734,8 +1762,8 @@ function InstagramLeadsView({ onExport }: { onExport: (leads: InstagramLead[]) =
           value={effectiveLeadsRemaining}
           displayValue={`${effectiveLeadsRemaining} leads`}
           detail={
-            wallet?.budget_cap_paise !== null && wallet?.budget_cap_paise !== undefined
-              ? `Cap ₹${(wallet.budget_cap_paise / 100).toFixed(2)} (₹${((wallet.cap_remaining_paise ?? 0) / 100).toFixed(2)} left)`
+            effectiveCapPaise !== null && effectiveCapPaise !== undefined
+              ? `Cap ₹${(effectiveCapPaise / 100).toFixed(2)} (₹${((effectiveCapRemainingPaise ?? 0) / 100).toFixed(2)} left)`
               : "No cap set (full wallet)"
           }
         />
