@@ -265,6 +265,16 @@ async function findInstagramProfileViaSerper(name: string, city: string): Promis
 
 const LEADS_PER_BATCH = 20;
 
+const CHAIN_OR_AGGREGATOR_RE =
+  /\b(marriott\.com|hilton\.com|hyatt\.com|accor\.com|tajhotels\.com|ihg\.com|zomato\.com|swiggy\.com|justdial\.com|magicpin\.in|eazydiner\.com|dominos\.co\.in|mcdonaldsindia\.com|starbucks\.in)\b/i;
+
+function matchesRequestedCity(address: string, city: string): boolean {
+  const cleanCity = city.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+  if (cleanCity.length < 3) return true;
+  const addrLower = address.toLowerCase();
+  return cleanCity.split(/\s+/).every((part) => part.length < 3 || addrLower.includes(part));
+}
+
 function buildPlacesQueries(niche: string, city: string): string[] {
   const clean = niche.trim();
   return [
@@ -408,6 +418,8 @@ async function searchPlacesForBusinesses(
         }
 
         for (const p of pageItems) {
+          if (!matchesRequestedCity(p.address, city)) continue;
+          if (p.website && CHAIN_OR_AGGREGATOR_RE.test(p.website)) continue;
           const normName = p.name.toLowerCase().trim();
           if (existingNames.has(normName) || seenBatchNames.has(normName)) continue;
           seenBatchNames.add(normName);
@@ -421,6 +433,8 @@ async function searchPlacesForBusinesses(
     }
 
     for (const p of batch) {
+      if (!matchesRequestedCity(p.address, city)) continue;
+      if (p.website && CHAIN_OR_AGGREGATOR_RE.test(p.website)) continue;
       const normName = p.name.toLowerCase().trim();
       if (existingNames.has(normName) || seenBatchNames.has(normName)) continue;
       seenBatchNames.add(normName);
