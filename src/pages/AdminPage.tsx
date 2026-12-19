@@ -646,7 +646,16 @@ export function AdminPage({
         </div>
       </div>
 
-      {/* Financial KPI Cards */}
+      {/* Financial KPI Cards (X, LinkedIn, Reddit, AI — Instagram is on /admin/instagram) */}
+      {(() => {
+        const corePlatforms = platforms.filter((p) => p.platform !== 'instagram');
+        const coreCharged = corePlatforms.reduce((s, p) => s + p.charged_paise, 0);
+        const coreApiCost = corePlatforms.reduce((s, p) => s + p.api_cost_paise, 0);
+        const coreActions = corePlatforms.reduce((s, p) => s + p.actions_count, 0);
+        const coreQty = corePlatforms.reduce((s, p) => s + p.quantity_total, 0);
+        const coreContrib = coreCharged - coreApiCost;
+        const coreMargin = coreCharged > 0 ? Number(((coreContrib / coreCharged) * 100).toFixed(2)) : 0;
+        return (
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="liquid-glass-card rounded-2xl p-5 ring-1 ring-[#7B5CF0]/25">
           <div className="flex items-center justify-between">
@@ -655,14 +664,14 @@ export function AdminPage({
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-3xl font-semibold tracking-tight text-[#17171C]">
-              {formatInr(summary?.consumed_credits_paise ?? 0)}
+              {formatInr(coreCharged)}
             </span>
             <span className="text-xs font-medium text-[#7B5CF0]">
-              ({summary?.total_credits_used ?? 0} credits)
+              ({coreQty} actions qty)
             </span>
           </div>
           <div className="mt-1 text-[11px] text-[#5A5A66]">
-            {summary?.total_actions ?? 0} actions · Paid in: {formatInr(summary?.total_recharged_paise ?? 0)}
+            {coreActions} actions (X / LinkedIn / Reddit / AI)
           </div>
         </div>
 
@@ -672,10 +681,10 @@ export function AdminPage({
             <Activity className="h-4 w-4 text-[#7B5CF0]" />
           </div>
           <div className="mt-2 text-3xl font-semibold tracking-tight text-[#17171C]">
-            {formatInr(summary?.actual_api_cost_paise ?? 0)}
+            {formatInr(coreApiCost)}
           </div>
           <div className="mt-1 text-[11px] text-[#5A5A66]">
-            Includes {formatInr(summary?.trial_expenses_paise ?? 0)} trial API expense
+            X, LinkedIn, Reddit &amp; AI API cost
           </div>
         </div>
 
@@ -685,10 +694,10 @@ export function AdminPage({
             <TrendingUp className="h-4 w-4 text-emerald-600" />
           </div>
           <div className="mt-2 text-3xl font-semibold tracking-tight text-emerald-700">
-            {formatInr(summary?.api_contribution_paise ?? 0)}
+            {formatInr(coreContrib)}
           </div>
           <div className="mt-1 text-[11px] text-[#5A5A66]">
-            Margin: {summary?.margin_pct ?? 0}% (excludes unused credits)
+            Margin: {coreMargin}% (excludes Instagram)
           </div>
         </div>
 
@@ -721,6 +730,8 @@ export function AdminPage({
           </div>
         </div>
       </div>
+        );
+      })()}
 
       {statusNotice && (
         <div className="mb-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
