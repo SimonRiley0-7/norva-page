@@ -669,13 +669,23 @@ async function draftWithModal(params: {
       const json = (await resp.json()) as { results?: Array<{ id?: string; reply?: string }> };
       for (const r of json.results || []) {
         if (!r.id || !r.reply) continue;
-        const text = r.reply.trim();
+        const text = r.reply
+          .replace(/\s*[—–]\s*/g, ', ')
+          .replace(/#\w+/g, '')
+          .replace(/\*/g, '')
+          .replace(/\s{2,}/g, ' ')
+          .trim();
+        const finalDm = params.lowercasePreferred
+          ? text
+              .replace(/^([A-Z])(?=[a-z])/, (m) => m.toLowerCase())
+              .replace(/([.!?]\s+)([A-Z])(?=[a-z])/g, (_, sep, ch) => `${sep}${ch.toLowerCase()}`)
+          : text;
         const leakedNorva =
-          /\b(founder_product|casual founder here)\b/i.test(text) ||
+          /\b(founder_product|casual founder here)\b/i.test(finalDm) ||
           (params.productName.toLowerCase() !== 'norva' &&
-            /\b(i'm norva|i am norva|growth assistant|founder-grade)\b/i.test(text));
+            /\b(i'm norva|i am norva|growth assistant|founder-grade)\b/i.test(finalDm));
         if (!leakedNorva) {
-          drafts[r.id] = text;
+          drafts[r.id] = finalDm;
         }
       }
     }
