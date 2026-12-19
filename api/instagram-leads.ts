@@ -602,13 +602,21 @@ async function draftWithModal(params: {
     return drafts;
   }
 
+  const angles = [
+    'Open with their specific category/city and ask a quick casual question related to the problem without copying what_it_does verbatim.',
+    'Keep it ultra-short (1-2 crisp sentences): compliment their local presence, then paraphrase what the product helps with in fresh everyday words.',
+    'Lead with a warm founder-to-owner opener referencing their business type, and ask if they are open to a quick 30-second look.',
+    'Open casually about spotting their page in this city, and explain the benefit in plain conversational phrasing — never repeat the exact wording of what_it_does.',
+    'Keep it light and respectful: greet their short business name, mention what they do, and offer a quick feedback chat.',
+  ];
+
   try {
-    const items = params.leads.map((lead) => ({
+    const items = params.leads.map((lead, idx) => ({
       id: lead.handle,
       messages: [
         {
           role: 'system',
-          content: `Write a short, natural 1-2 sentence Instagram intro DM as the founder of "${params.productName}". Never mention Norva, "growth assistant", "founder_product", or "Casual founder here". Greet them casually by their short business name, mention their business naturally, and briefly share what "${params.productName}" does without hype or clichés.`,
+          content: `Write a short, natural 1-2 sentence Instagram intro DM as the founder of "${params.productName}". Never mention Norva, "growth assistant", "founder_product", or "Casual founder here". Greet them casually by their short business name, mention their business naturally, and vary your wording for each lead — NEVER copy "what_it_does" word-for-word or repeat clichés like "firefighting".`,
         },
         {
           role: 'user',
@@ -616,6 +624,7 @@ async function draftWithModal(params: {
             platform: 'instagram',
             voice_dna: params.tone,
             rule: params.styleRule || 'short intro DM as the founder, 1-2 sentences, no hype',
+            variation_angle: angles[idx % angles.length],
             product_name: params.productName,
             what_it_does: params.oneLiner,
             lead: {
@@ -633,7 +642,7 @@ async function draftWithModal(params: {
     const resp = await fetch(modalUrl, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ items, max_tokens: 140, temperature: 0.35 }),
+      body: JSON.stringify({ items, max_tokens: 140, temperature: 0.65 }),
     });
 
     if (resp.ok) {
