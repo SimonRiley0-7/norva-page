@@ -41,7 +41,7 @@ export function ProblemSection() {
           <h2 className="mb-4 text-[34px] leading-[1.08] font-medium tracking-tight text-[#111116] sm:text-[48px] md:text-[56px]">
             A spam bot blasts links.
             <br />
-            NORVA answers like a founder.
+            NORVA answers like you.
           </h2>
           <p className="mx-auto max-w-[540px] text-[15px] leading-relaxed text-[#6B6B78] sm:text-[17.5px]">
             Other growth tools sound robotic or violate platform T&amp;Cs. NORVA earns trust first.
