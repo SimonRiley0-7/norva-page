@@ -438,7 +438,7 @@ ON CONFLICT (action_type) DO NOTHING;
 CREATE TABLE IF NOT EXISTS public.user_wallets (
   user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
   purchased_balance_paise integer NOT NULL DEFAULT 0 CHECK (purchased_balance_paise >= 0),
-  promo_balance_paise integer NOT NULL DEFAULT 0 CHECK (promo_balance_paise >= 0),
+  promo_balance_paise integer NOT NULL DEFAULT 5000 CHECK (promo_balance_paise >= 0),
   promo_expires_at timestamptz NOT NULL DEFAULT (now() + interval '3 days'),
   total_recharged_paise integer NOT NULL DEFAULT 0,
   total_spent_paise integer NOT NULL DEFAULT 0,

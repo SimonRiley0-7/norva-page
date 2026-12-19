@@ -163,7 +163,7 @@ export async function ensureUserWallet(
       .insert({
         user_id: userId,
         purchased_balance_paise: 0,
-        promo_balance_paise: 0,
+        promo_balance_paise: 5000,
         promo_expires_at: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString(),
       })
       .select('*')
