@@ -599,6 +599,9 @@ async function draftWithModal(params: {
   oneLiner: string;
   tone: string;
   styleRule: string;
+  voiceSamples?: string[];
+  lowercasePreferred?: boolean;
+  styleTraits?: string[];
 }): Promise<Record<string, string>> {
   const modalUrl = (process.env.MODAL_INFERENCE_URL || '').trim();
   const modalKey = (process.env.NORVA_MODEL_API_KEY || '').trim();
@@ -630,13 +633,16 @@ async function draftWithModal(params: {
       messages: [
         {
           role: 'system',
-          content: `Write a short, natural 1-2 sentence Instagram intro DM as the founder of "${params.productName}". Never mention Norva, "growth assistant", "founder_product", or "Casual founder here". Greet them casually by their short business name, mention their business naturally, and vary your wording for each lead — NEVER copy "what_it_does" word-for-word or repeat clichés like "firefighting".`,
+          content: `Write a short, natural 1-2 sentence Instagram intro DM as the founder of "${params.productName}". Strictly mirror the voice, casing (lowercase if lowercase_preferred is true), and slang of voice_samples. Greet them casually by their short business name, mention their business naturally, and vary your wording for each lead. HARD RULES: NO hashtags (#), NO em-dashes or en-dashes (— or –), NEVER copy "what_it_does" word-for-word, and NEVER mention Norva, "growth assistant", or "founder_product".`,
         },
         {
           role: 'user',
           content: JSON.stringify({
             platform: 'instagram',
             voice_dna: params.tone,
+            lowercase_preferred: Boolean(params.lowercasePreferred),
+            style_traits: params.styleTraits || [],
+            voice_samples: (params.voiceSamples || []).slice(0, 6),
             rule: params.styleRule || 'short intro DM as the founder, 1-2 sentences, no hype',
             variation_angle: angles[idx % angles.length],
             product_name: params.productName,
@@ -836,6 +842,26 @@ async function getCustomerInstagramSummary(
       prodRes.data?.one_liner || 'helps local businesses accept direct zero-commission pickup orders';
     const tone = styleRes.data?.tone_preset || 'casual';
     const styleRule = ruleRes.data?.rule_text || '';
+    const fp = (styleRes.data?.extracted_fingerprint || {}) as {
+      lowercasePct?: number;
+      sampleMessages?: string[];
+      traits?: string[];
+    };
+    const pastedList =
+      typeof styleRes.data?.pasted_samples === 'string'
+        ? styleRes.data.pasted_samples
+            .split(/\n+/)
+            .map((s: string) => s.trim())
+            .filter(Boolean)
+        : [];
+    const voiceSamples =
+      Array.isArray(fp.sampleMessages) && fp.sampleMessages.length > 0
+        ? fp.sampleMessages
+        : pastedList;
+    const lowercasePreferred =
+      (typeof fp.lowercasePct === 'number' && fp.lowercasePct >= 45) ||
+      /\blowercase\b/i.test(styleRule);
+    const styleTraits = Array.isArray(fp.traits) ? fp.traits : [];
 
     let extracted: ExtractedLead[] = [];
     let filteredOut = 0;
@@ -924,6 +950,9 @@ async function getCustomerInstagramSummary(
       oneLiner,
       tone,
       styleRule,
+      voiceSamples,
+      lowercasePreferred,
+      styleTraits,
     });
     if (extracted.length > 0) {
       await recordTrackedAction(supabaseAdmin, {

@@ -612,6 +612,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const campaignId = campRes.data?.id || null;
     const tone = styleRes.data?.tone_preset || 'casual';
     const styleRule = ruleRes.data?.rule_text || '';
+    const fp = (styleRes.data?.extracted_fingerprint || {}) as {
+      lowercasePct?: number;
+      sampleMessages?: string[];
+      traits?: string[];
+    };
+    const pastedList =
+      typeof styleRes.data?.pasted_samples === 'string'
+        ? styleRes.data.pasted_samples
+            .split(/\n+/)
+            .map((s: string) => s.trim())
+            .filter(Boolean)
+        : [];
+    const voiceSamples =
+      Array.isArray(fp.sampleMessages) && fp.sampleMessages.length > 0
+        ? fp.sampleMessages
+        : pastedList;
+    const lowercasePreferred =
+      (typeof fp.lowercasePct === 'number' && fp.lowercasePct >= 45) ||
+      /\blowercase\b/i.test(styleRule);
+    const styleTraits = Array.isArray(fp.traits) ? fp.traits : [];
 
     const targetSubs =
       customSubs.length > 0
@@ -729,7 +749,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             {
               role: 'system',
               content:
-                'You are Norva, a founder-grade community reply assistant. Follow platform rules, match the requested Voice DNA strictly, and never use AI clichés or pushy hype.',
+                'Write a natural Reddit reply as a founder/builder. Strictly mirror the voice, casing (lowercase if lowercase_preferred is true), and slang of voice_samples. Follow platform rules, NO hashtags (#), NO em-dashes or en-dashes (— or –), and never use AI clichés or pushy hype.',
             },
             {
               role: 'user',
@@ -738,6 +758,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 community: `r/${r.subreddit}`,
                 scenario: r.reply_kind === 'helpful_only' ? 'help_only' : 'soft_mention',
                 voice_dna: tone,
+                lowercase_preferred: lowercasePreferred,
+                style_traits: styleTraits,
+                voice_samples: voiceSamples.slice(0, 6),
                 rule:
                   r.reply_kind === 'helpful_only'
                     ? 'Pure helpful value ONLY; zero product name or link.'
