@@ -357,7 +357,10 @@ export function AdminInstagramPage({
             <span className="text-sm font-normal">/ 1,000 left</span>
           </div>
           <div className="mt-1 text-[11px] text-[#5A5A66]">
-            Places Enterprise (20k cached leads/mo) · Missing: {summary?.ig_missing_handles ?? 0}
+            Places Enterprise (20k cached/mo) ·{' '}
+            {summary?.live_serper_balance !== null && summary?.live_serper_balance !== undefined
+              ? `Serper live: ${summary.live_serper_balance.toLocaleString()} left`
+              : `Missing: ${summary?.ig_missing_handles ?? 0}`}
           </div>
         </div>
       </div>

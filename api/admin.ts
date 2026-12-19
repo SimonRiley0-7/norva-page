@@ -539,12 +539,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const totalRechargedPaise = wallets.reduce((sum, w) => sum + w.total_recharged_paise, 0);
     const totalIgLeads = igRows.length;
+    const deliveredLeadsCount = igSearchesCount > 0 ? igSearchesCount : totalIgLeads;
     const discoveryEfficiency =
       igSearchesCount > 0 ? Number((totalIgLeads / igSearchesCount).toFixed(2)) : 0;
     const costPerLeadCustomerPaise =
-      totalIgLeads > 0 ? Math.round(consumedCreditsPaise / totalIgLeads) : 0;
+      deliveredLeadsCount > 0 ? Math.round(consumedCreditsPaise / deliveredLeadsCount) : 0;
     const costPerLeadInternalPaise =
-      totalIgLeads > 0 ? Math.round(actualApiCostPaise / totalIgLeads) : 0;
+      deliveredLeadsCount > 0 ? Math.round(actualApiCostPaise / deliveredLeadsCount) : 0;
 
     return res.status(200).json({
       authenticated: true,
