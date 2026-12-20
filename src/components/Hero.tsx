@@ -53,6 +53,7 @@ export function Hero() {
       const json = (await resp.json().catch(() => ({}))) as {
         error?: string;
         count?: number | null;
+        totalCount?: number | null;
       };
       if (!resp.ok) {
         setStatus('error');
@@ -60,8 +61,9 @@ export function Hero() {
         return;
       }
       setStatus('joined');
-      if (typeof json.count === 'number') {
-        setWaitlistCount(json.count);
+      const nextCount = json.totalCount ?? json.count;
+      if (typeof nextCount === 'number') {
+        setWaitlistCount(nextCount);
       } else if (waitlistCount !== null) {
         setWaitlistCount(waitlistCount + 1);
       }

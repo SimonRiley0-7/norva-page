@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { isSmtpConfigured, sendMail } from './_mailer';
+import { isSmtpConfigured, sendMail } from './_mailer.js';
 
 interface VercelRequest extends IncomingMessage {
   body?: { name?: string; email?: string; message?: string } | string;
