@@ -171,17 +171,10 @@ export function App() {
       <Navbar currentPath={currentPath} onNavigate={navigate} />
       <main className="relative z-10">
         {currentPath === '/admin' ? (
-          INSTAGRAM_ONLY ? (
-            <AdminInstagramPage
-              onNavigateAdmin={() => navigate('/admin')}
-              onNavigateHome={() => navigate('/')}
-            />
-          ) : (
-            <AdminPage
-              onNavigateHome={() => navigate('/')}
-              onNavigateInstagramAdmin={() => navigate('/admin/instagram')}
-            />
-          )
+          <AdminPage
+            onNavigateHome={() => navigate('/')}
+            onNavigateInstagramAdmin={() => navigate('/admin/instagram')}
+          />
         ) : currentPath === '/admin/instagram' ? (
           <AdminInstagramPage
             onNavigateAdmin={() => navigate('/admin')}
