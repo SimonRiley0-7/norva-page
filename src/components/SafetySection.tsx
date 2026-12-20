@@ -67,7 +67,7 @@ export function SafetySection() {
         <div className="mb-12 max-w-[700px] text-center">
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/95 bg-white/90 px-3.5 py-1.5 font-mono text-[12px] tracking-wider text-[#7B5CF0] uppercase shadow-2xs backdrop-blur-xl">
             <Sparkles size={13} />
-            <span>Why NORVA</span>
+            <span>Why Norva</span>
           </div>
           <h2 className="mb-4 text-[34px] leading-[1.1] font-medium tracking-tight text-[#17171C] sm:text-[44px] md:text-[48px]">
             Built for{' '}

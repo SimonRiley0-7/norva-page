@@ -82,7 +82,7 @@ export function WorkflowsSection() {
             From onboarding to verified signups.
           </h2>
           <p className="text-[16px] text-[#5A5A66]">
-            Swipe or click through each stage of how NORVA discovers, drafts, and attributes users.
+            Swipe or click through each stage of how Norva discovers, drafts, and attributes users.
           </p>
         </div>
 

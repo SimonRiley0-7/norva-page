@@ -35,7 +35,7 @@ const ROUTE_META: Record<
   { title: string; description: string; robots?: string }
 > = {
   '/': {
-    title: 'NORVA — Find SaaS customers in conversations happening right now',
+    title: 'Norva — Find SaaS customers in conversations happening right now',
     description:
       'Find fresh Reddit, X and LinkedIn posts from people who need your SaaS. Reply in your voice, you approve every post.',
   },

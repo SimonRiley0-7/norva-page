@@ -107,7 +107,7 @@ export function Hero() {
               transition={{ delay: 0.18, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="mb-6 max-w-[490px] text-[15.5px] leading-relaxed text-[#5A5A66] sm:text-[16.5px]"
             >
-              NORVA is a growth agent for SaaS founders. It finds fresh posts on Reddit, X and
+              Norva is a growth agent for SaaS founders. It finds fresh posts on Reddit, X and
               LinkedIn from people who have the problem you solve, drafts a helpful reply in your
               voice, and follows up when they answer. It only shares your waitlist link once
               they&apos;re interested. You approve everything before it posts.

@@ -12,7 +12,7 @@ export function ProblemSection() {
       icon: BellRing,
       frictionHeadline: 'Keyword alerts tell you a post exists.',
       frictionDetail:
-        'NORVA finds the fresh ones worth answering, drafts the reply, and handles the follow-up.',
+        'Norva finds the fresh ones worth answering, drafts the reply, and handles the follow-up.',
     },
     {
       id: 'chatgpt',
@@ -49,10 +49,10 @@ export function ProblemSection() {
           <h2 className="mb-4 text-[34px] leading-[1.08] font-medium tracking-tight text-[#111116] sm:text-[48px] md:text-[56px]">
             A spam bot blasts links.
             <br />
-            NORVA answers like you.
+            Norva answers like you.
           </h2>
           <p className="mx-auto max-w-[540px] text-[15px] leading-relaxed text-[#6B6B78] sm:text-[17.5px]">
-            Other growth tools sound robotic or violate platform T&amp;Cs. NORVA earns trust first.
+            Other growth tools sound robotic or violate platform T&amp;Cs. Norva earns trust first.
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export function ProblemSection() {
           <div className="liquid-glass-card rounded-[28px] p-7">
             <span className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold tracking-wider text-[#7B5CF0] uppercase">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              With NORVA Growth Agent
+              With Norva Growth Agent
             </span>
             <h3 className="mt-3 text-xl font-medium text-[#17171C]">
               Matches how you talk in messages &amp; answers the thread first.
