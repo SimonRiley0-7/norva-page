@@ -208,6 +208,7 @@ export function AdminPage({
         return;
       }
       if (!res.ok) return;
+      localStorage.setItem('norva_is_founder', '1');
       const data = await res.json();
       setWaitlist(Array.isArray(data.waitlist) ? data.waitlist : []);
       setContacts(Array.isArray(data.contacts) ? data.contacts : []);

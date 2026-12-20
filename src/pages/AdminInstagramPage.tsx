@@ -100,6 +100,7 @@ export function AdminInstagramPage({
           return;
         }
         if (!res.ok) return;
+        localStorage.setItem('norva_is_founder', '1');
         const data = await res.json();
         setSummary(data.summary || null);
         setUsers(Array.isArray(data.users) ? data.users : []);

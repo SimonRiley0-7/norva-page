@@ -138,7 +138,14 @@ export function App() {
   }, [currentPath]);
 
   useEffect(() => {
-    if (currentPath.startsWith('/admin') || currentPath === '/app' || currentPath === '/login') return;
+    if (
+      currentPath.startsWith('/admin') ||
+      currentPath === '/app' ||
+      currentPath === '/login' ||
+      localStorage.getItem('norva_is_founder') === '1'
+    ) {
+      return;
+    }
     const key = `norva_visited_${currentPath}`;
     if (sessionStorage.getItem(key)) return;
 

@@ -14,6 +14,9 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
+  const isAdminRoute = currentPath.startsWith('/admin');
+  const isFounder =
+    typeof window !== 'undefined' && localStorage.getItem('norva_is_founder') === '1';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -96,7 +99,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
 
         {/* Right CTA + Mobile Menu Button */}
         <div className="flex items-center gap-2.5">
-          {signedIn ? (
+          {isAdminRoute ? null : signedIn ? (
             <a
               href={INSTAGRAM_ONLY ? '/app#leads' : '/app'}
               onClick={(e) => handleLink(e, INSTAGRAM_ONLY ? '/app#leads' : '/app')}
@@ -105,7 +108,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
               Open App
               <ArrowRight className="h-3.5 w-3.5" />
             </a>
-          ) : (
+          ) : isFounder ? null : (
             <button
               type="button"
               onClick={() => {
@@ -167,7 +170,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
       </AnimatePresence>
     </header>
 
-    {!signedIn && (
+    {!signedIn && !isFounder && !isAdminRoute && (
       <div className="fixed right-4 bottom-4 left-4 z-40 md:hidden">
         <button
           type="button"
