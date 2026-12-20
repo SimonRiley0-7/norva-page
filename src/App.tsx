@@ -35,9 +35,9 @@ const ROUTE_META: Record<
   { title: string; description: string; robots?: string }
 > = {
   '/': {
-    title: 'Norva — Find Your First Users While Sounding Like You',
+    title: 'NORVA — Find SaaS customers in conversations happening right now',
     description:
-      'Norva learns how you naturally talk, answers real questions on Reddit, X, and LinkedIn without AI-slop, and tracks real waitlist signups and app downloads.',
+      'Find fresh Reddit, X and LinkedIn posts from people who need your SaaS. Reply in your voice, you approve every post.',
   },
   '/examples': {
     title: 'Real Reply Examples — Norva',
