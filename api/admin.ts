@@ -20,6 +20,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const failedAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function getClientIp(req: IncomingMessage): string {
+  const vercelFwd = req.headers['x-vercel-forwarded-for'];
+  if (typeof vercelFwd === 'string' && vercelFwd.length > 0) {
+    return vercelFwd.split(',')[0].trim();
+  }
+  const realIp = req.headers['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.length > 0) {
+    return realIp.trim();
+  }
   const fwd = req.headers['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd.length > 0) {
     return fwd.split(',')[0].trim();
@@ -141,7 +149,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'POST' && action === 'login') {
     const ip = getClientIp(req);
     const now = Date.now();
-    const record = failedAttempts.get(ip);
+    const rawSupaUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
+    const supaServiceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+    const supaLockClient =
+      rawSupaUrl && supaServiceKey
+        ? createClient(new URL(rawSupaUrl).origin, supaServiceKey, {
+            auth: { persistSession: false, autoRefreshToken: false },
+          })
+        : null;
+
+    let record: { count: number; resetAt: number } | undefined = failedAttempts.get(ip);
+    if (supaLockClient) {
+      try {
+        const { data: dbRec } = await supaLockClient
+          .from('admin_login_attempts')
+          .select('fail_count, reset_at')
+          .eq('ip', ip)
+          .maybeSingle();
+        if (dbRec) {
+          record = {
+            count: Number(dbRec.fail_count || 0),
+            resetAt: new Date(dbRec.reset_at).getTime(),
+          };
+        }
+      } catch {
+        // Fall back to in-memory map if table not migrated yet
+      }
+    }
 
     if (record && record.resetAt > now && record.count >= MAX_ATTEMPTS) {
       const waitMins = Math.ceil((record.resetAt - now) / 60000);
@@ -154,15 +188,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const submitted = String(parsed.password || '');
 
     if (!submitted || !timingSafeMatch(submitted, adminPassword)) {
-      const nextCount = record && record.resetAt > now ? record.count + 1 : 1;
-      failedAttempts.set(ip, {
-        count: nextCount,
-        resetAt: record && record.resetAt > now ? record.resetAt : now + LOCKOUT_MS,
-      });
+      const activeWindow = Boolean(record && record.resetAt > now);
+      const nextCount = activeWindow && record ? record.count + 1 : 1;
+      const nextResetAt = activeWindow && record ? record.resetAt : now + LOCKOUT_MS;
+      failedAttempts.set(ip, { count: nextCount, resetAt: nextResetAt });
+
+      if (supaLockClient) {
+        try {
+          await supaLockClient.from('admin_login_attempts').upsert(
+            {
+              ip,
+              fail_count: nextCount,
+              reset_at: new Date(nextResetAt).toISOString(),
+            },
+            { onConflict: 'ip' },
+          );
+        } catch {
+          // Non-blocking
+        }
+      }
       return res.status(401).json({ error: 'Invalid admin password.' });
     }
 
     failedAttempts.delete(ip);
+    if (supaLockClient) {
+      try {
+        await supaLockClient.from('admin_login_attempts').delete().eq('ip', ip);
+      } catch {
+        // Non-blocking
+      }
+    }
     const token = signSession(secret);
     res.setHeader('Set-Cookie', buildCookie(token, Math.floor(SESSION_TTL_MS / 1000)));
     return res.status(200).json({ ok: true });

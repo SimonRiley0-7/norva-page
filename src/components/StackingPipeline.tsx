@@ -48,7 +48,7 @@ export function StackingPipeline() {
         <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#FAF9F7]">
           <div className="flex items-center justify-between border-b border-black/[0.06] px-4 py-2.5 font-mono text-[11px] font-semibold tracking-wider text-[#8E8E98] uppercase">
             <span>Community / Thread</span>
-            <span>Rule Check · Fit</span>
+            <span>Rule Check · Fit (Example)</span>
           </div>
           {[
             { name: 'r/SaaS · First 100 waitlist users', rule: 'allows_links: true', score: '96%' },
@@ -89,7 +89,7 @@ export function StackingPipeline() {
           <p className="mt-3 text-[13px] leading-relaxed text-[#17171C]">
             honestly the biggest giveaway is opening with hype instead of solving the thread
             first. what worked for us was matching our own comment length and keeping a 90m
-            pacing gap. happy to share our waitlist link if helpful: norva.app/r/norva_rd_9a8f12
+            pacing gap. happy to share our waitlist link if helpful: meetnorva.com/r/norva_rd_9a8f12
           </p>
         </div>
       ),
@@ -102,7 +102,7 @@ export function StackingPipeline() {
           <div className="grid grid-cols-12 border-b border-black/[0.06] px-4 py-2.5 font-mono text-[11px] font-semibold tracking-wider text-[#8E8E98] uppercase">
             <span className="col-span-6">Campaign</span>
             <span className="col-span-3">Status</span>
-            <span className="col-span-3 text-right">Verified</span>
+            <span className="col-span-3 text-right">Example</span>
           </div>
           {[
             { name: 'r/SaaS Waitlist Push', status: 'Active', val: '41 signups', active: true },

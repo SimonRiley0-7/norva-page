@@ -32,7 +32,7 @@ export function ExamplesPage({ onJoinBeta }: ExamplesPageProps) {
         '"Spent 3 hours manually replying to onboarding questions from beta users. Need a better workflow."',
       voiceDna: 'Warm, concise, professional.',
       reply:
-        '"We ran into the exact same bottleneck during our first cohort. Turning repeat questions into a lightweight FAQ + trigger-based follow-ups cut our reply time by 70%. Happy to share the setup if useful!"',
+        '"We ran into the exact same bottleneck during our first cohort. Turning repeat questions into a lightweight FAQ + trigger-based follow-ups helped us keep up with every reply. Happy to share the setup if useful!"',
       result: 'Human Review Approved · Conversation Started',
     },
   ];

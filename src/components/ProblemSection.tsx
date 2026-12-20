@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bot, MailWarning, MessageSquareOff, CheckCircle2 } from 'lucide-react';
+import { BellRing, Bot, MailWarning, MessageSquareOff, CheckCircle2 } from 'lucide-react';
 
 export function ProblemSection() {
-  const [activeTab, setActiveTab] = useState('chatgpt');
+  const [activeTab, setActiveTab] = useState('keyword_alerts');
 
   const tools = [
+    {
+      id: 'keyword_alerts',
+      name: 'Keyword alerts',
+      icon: BellRing,
+      frictionHeadline: 'Keyword alerts tell you a post exists.',
+      frictionDetail:
+        'NORVA finds the fresh ones worth answering, drafts the reply, and handles the follow-up.',
+    },
     {
       id: 'chatgpt',
       name: 'ChatGPT',

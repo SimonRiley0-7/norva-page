@@ -253,6 +253,33 @@ export async function hasSufficientCredits(
   return { allowed: true };
 }
 
+export async function checkUserRateLimit(
+  supabaseAdmin: SupabaseClient,
+  userId: string,
+  scope: string,
+  limit = 10,
+  windowSeconds = 3600,
+): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }> {
+  try {
+    const { data, error } = await supabaseAdmin.rpc('check_rate_limit_atomic', {
+      p_rate_key: `${scope}:${userId}`,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    });
+    if (!error && data && typeof data === 'object') {
+      const row = data as { allowed?: boolean; remaining?: number; retry_after_seconds?: number };
+      return {
+        allowed: row.allowed !== false,
+        remaining: typeof row.remaining === 'number' ? row.remaining : limit,
+        retryAfterSeconds: typeof row.retry_after_seconds === 'number' ? row.retry_after_seconds : 0,
+      };
+    }
+  } catch {
+    // Fail closed if rate-limit RPC fails
+  }
+  return { allowed: false, remaining: 0, retryAfterSeconds: 60 };
+}
+
 export async function recordTrackedAction(
   supabaseAdmin: SupabaseClient,
   params: {
@@ -267,23 +294,13 @@ export async function recordTrackedAction(
     overrideCustomerChargePaise?: number;
     metadata?: Record<string, unknown>;
   },
-): Promise<void> {
+): Promise<{ ok: boolean; insufficient?: boolean; duplicate?: boolean }> {
   try {
     const qty = Math.max(0, Math.round(params.quantity ?? 1));
     const status = params.executionStatus || 'succeeded';
     const actionId = params.actionId || `${params.actionType}_${crypto.randomUUID()}`;
 
-    // Idempotency guard: never charge or record the same action_id twice
-    const { data: dup } = await supabaseAdmin
-      .from('usage_ledger')
-      .select('id')
-      .eq('action_id', actionId)
-      .maybeSingle();
-    if (dup) return;
-
-    const wallet = await ensureUserWallet(supabaseAdmin, params.userId);
     const rate = await getActivePricingRate(supabaseAdmin, params.actionType);
-
     const apiCostPaise = rate.api_cost_paise * qty;
     const customerChargePaise =
       status === 'succeeded'
@@ -292,63 +309,39 @@ export async function recordTrackedAction(
           : rate.customer_price_paise * qty
         : 0;
 
-    let creditSource: 'promo' | 'purchased' | 'mixed' | 'none' = 'none';
-    if (wallet && customerChargePaise > 0) {
-      const promoActive =
-        params.actionType !== 'instagram_search' &&
-        wallet.promo_balance_paise > 0 &&
-        new Date(wallet.promo_expires_at).getTime() > Date.now();
-      const promoAvail = promoActive ? wallet.promo_balance_paise : 0;
-
-      const fromPromo = Math.min(promoAvail, customerChargePaise);
-      const remaining = customerChargePaise - fromPromo;
-      const fromPurchased = Math.min(wallet.purchased_balance_paise, remaining);
-
-      if (fromPromo > 0 && fromPurchased > 0) creditSource = 'mixed';
-      else if (fromPromo > 0) creditSource = 'promo';
-      else if (fromPurchased > 0) creditSource = 'purchased';
-
-      await supabaseAdmin
-        .from('user_wallets')
-        .update({
-          promo_balance_paise: Math.max(0, wallet.promo_balance_paise - fromPromo),
-          purchased_balance_paise: Math.max(0, wallet.purchased_balance_paise - fromPurchased),
-          total_spent_paise: wallet.total_spent_paise + customerChargePaise,
-          total_api_cost_paise: wallet.total_api_cost_paise + apiCostPaise,
-        })
-        .eq('user_id', params.userId);
-    } else if (wallet && apiCostPaise > 0) {
-      // Failed action that still incurred provider API cost
-      await supabaseAdmin
-        .from('user_wallets')
-        .update({
-          total_api_cost_paise: wallet.total_api_cost_paise + apiCostPaise,
-        })
-        .eq('user_id', params.userId);
-    }
-
-    await supabaseAdmin.from('usage_ledger').insert({
-      action_id: actionId,
-      user_id: params.userId,
-      campaign_id: params.campaignId || null,
-      platform: rate.platform,
-      action_type: params.actionType,
-      quantity: qty,
-      api_cost_paise: apiCostPaise,
-      customer_charge_paise: customerChargePaise,
-      credit_source: creditSource,
-      pricing_version: rate.pricing_version,
-      execution_status: status,
-      provider_request_id: params.providerRequestId || null,
-      post_or_conversation_id: params.postOrConversationId || null,
-      metadata: params.metadata || {},
+    const { data: rpcData, error: rpcErr } = await supabaseAdmin.rpc('debit_wallet_atomic', {
+      p_action_id: actionId,
+      p_user_id: params.userId,
+      p_campaign_id: params.campaignId || null,
+      p_platform: rate.platform,
+      p_action_type: params.actionType,
+      p_quantity: qty,
+      p_api_cost_paise: apiCostPaise,
+      p_customer_charge_paise: customerChargePaise,
+      p_pricing_version: rate.pricing_version,
+      p_execution_status: status,
+      p_provider_request_id: params.providerRequestId || null,
+      p_post_or_conversation_id: params.postOrConversationId || null,
+      p_metadata: params.metadata || {},
     });
 
+    if (rpcErr || !rpcData || typeof rpcData !== 'object') {
+      console.error('debit_wallet_atomic RPC failed:', rpcErr?.message);
+      return { ok: false };
+    }
+
+    const resRow = rpcData as { ok?: boolean; insufficient?: boolean; duplicate?: boolean };
     if (params.actionType === 'instagram_places' || params.actionType === 'instagram_serper') {
       void checkAndSendQuotaAlerts(supabaseAdmin, params.userId, params.actionType);
     }
-  } catch {
-    // Non-blocking if tracking tables are not yet created in Supabase
+    return {
+      ok: Boolean(resRow.ok),
+      insufficient: Boolean(resRow.insufficient),
+      duplicate: Boolean(resRow.duplicate),
+    };
+  } catch (err) {
+    console.error('recordTrackedAction failed:', err);
+    return { ok: false };
   }
 }
 

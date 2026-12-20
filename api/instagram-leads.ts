@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
 import {
+  checkUserRateLimit,
   computeInstagramBudget,
   ensureUserWallet,
   hasSufficientCredits,
@@ -169,18 +170,47 @@ function buildPlainNicheText(niche: string): string {
   return Array.from(new Set(parts)).join(' ') || niche;
 }
 
+function isSafeExternalUrl(rawUrl: string): boolean {
+  try {
+    const u = new URL(rawUrl);
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    const host = u.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host === '::1' ||
+      host.startsWith('127.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+      host.startsWith('fc') ||
+      host.startsWith('fd')
+    ) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function extractInstagramFromWebsite(websiteUrl: string): Promise<string | null> {
+  if (!isSafeExternalUrl(websiteUrl)) return null;
   const tryFetch = async (url: string): Promise<string | null> => {
+    if (!isSafeExternalUrl(url)) return null;
     try {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 3500);
       const resp = await fetch(url, {
         signal: controller.signal,
+        redirect: 'error',
         headers: { 'User-Agent': 'Mozilla/5.0 (compatible; NorvaBot/1.0)' },
       });
       clearTimeout(timer);
       if (!resp.ok) return null;
-      const html = await resp.text();
+      const html = (await resp.text()).slice(0, 512_000);
       const matches = html.matchAll(/https?:\/\/(?:www\.)?instagram\.com\/([a-zA-Z0-9._]+)/gi);
       for (const m of matches) {
         const slug = (m[1] || '').toLowerCase();
@@ -813,6 +843,12 @@ async function getCustomerInstagramSummary(
 
   // 2. POST ?action=find -> discover public Instagram businesses, filter bloggers/memes, draft DMs
   if (req.method === 'POST' && action === 'find') {
+    const rl = await checkUserRateLimit(supabaseAdmin, userId, 'instagram_find', 15, 3600);
+    if (!rl.allowed) {
+      return res.status(429).json({
+        error: `Rate limit reached (15 searches/hour). Try again in ${Math.ceil(rl.retryAfterSeconds / 60)} minute(s).`,
+      });
+    }
     const body = parseBody(req.body);
     const niche = (typeof body.niche === 'string' && body.niche.trim()) || 'Cafes & Restaurants';
     const city = (typeof body.city === 'string' && body.city.trim()) || 'Pune';
@@ -1103,9 +1139,6 @@ async function getCustomerInstagramSummary(
     if (typeof body.draft_dm === 'string') patch.draft_dm = body.draft_dm.trim();
     if (typeof body.status === 'string' && validStatuses.has(body.status)) {
       patch.status = body.status;
-      if (body.status === 'signed_up' || body.status === 'onboarded') {
-        patch.outcome_verified = body.verified === true;
-      }
       const { data: curRow } = await supabaseAdmin
         .from('instagram_leads')
         .select('stage_timestamps')

@@ -86,6 +86,37 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Please enter a valid email address.' });
   }
 
+  if (hasSupabase) {
+    const vercelFwd = req.headers['x-vercel-forwarded-for'];
+    const realIp = req.headers['x-real-ip'];
+    const fwd = req.headers['x-forwarded-for'];
+    const ip =
+      (typeof vercelFwd === 'string' && vercelFwd ? vercelFwd.split(',')[0].trim() : '') ||
+      (typeof realIp === 'string' && realIp ? realIp.trim() : '') ||
+      (typeof fwd === 'string' && fwd ? fwd.split(',')[0].trim() : '') ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    try {
+      const rlRes = await fetch(`${supabaseUrl}/rest/v1/rpc/check_rate_limit_atomic`, {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey!,
+          Authorization: `Bearer ${serviceKey!}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_rate_key: `waitlist_ip:${ip}`, p_limit: 10, p_window_seconds: 3600 }),
+      });
+      if (rlRes.ok) {
+        const rl = (await rlRes.json()) as { allowed?: boolean };
+        if (rl.allowed === false) {
+          return res.status(429).json({ error: 'Too many waitlist requests. Please try again later.' });
+        }
+      }
+    } catch {
+      // Non-blocking if rate limit RPC is unavailable
+    }
+  }
+
   let totalCount: number | null = null;
 
   if (hasSupabase && headers) {

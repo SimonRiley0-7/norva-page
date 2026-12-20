@@ -45,11 +45,27 @@ function parseBody(body: VercelRequest['body']): Record<string, unknown> {
   return body;
 }
 
-function getLeadsForPack(amountInr: number): number | null {
+export function getLeadsForPack(amountInr: number): number | null {
   if (amountInr >= 100 && amountInr <= 900 && amountInr % 100 === 0) {
     return (amountInr / 100) * 250;
   }
   return null;
+}
+
+export function verifyRazorpaySignature(
+  orderId: string,
+  paymentId: string,
+  signature: string,
+  keySecret: string,
+): boolean {
+  if (!orderId || !paymentId || !signature || !keySecret) return false;
+  const expectedSig = crypto
+    .createHmac('sha256', keySecret)
+    .update(`${orderId}|${paymentId}`)
+    .digest('hex');
+  const sigBuf = Buffer.from(signature, 'utf8');
+  const expBuf = Buffer.from(expectedSig, 'utf8');
+  return sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
 }
 
 function getRazorpayCreds() {
@@ -232,14 +248,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: 'Missing Razorpay payment verification fields.' });
     }
 
-    const expectedSig = crypto
-      .createHmac('sha256', creds.keySecret)
-      .update(`${orderId}|${paymentId}`)
-      .digest('hex');
-
-    const sigBuf = Buffer.from(signature, 'utf8');
-    const expBuf = Buffer.from(expectedSig, 'utf8');
-    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    if (!verifyRazorpaySignature(orderId, paymentId, signature, creds.keySecret)) {
       return res.status(400).json({ error: 'Invalid Razorpay payment signature.' });
     }
 
@@ -255,19 +264,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ verified: true, already_credited: true, wallet: payload });
     }
 
-    // Verify order details directly with Razorpay
+    // Verify order and captured payment details directly with Razorpay
     const authHeader = `Basic ${Buffer.from(`${creds.keyId}:${creds.keySecret}`).toString('base64')}`;
-    const orderResp = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
-      headers: { Authorization: authHeader },
-    });
+    const [orderResp, paymentResp] = await Promise.all([
+      fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(orderId)}`, {
+        headers: { Authorization: authHeader },
+      }),
+      fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}`, {
+        headers: { Authorization: authHeader },
+      }),
+    ]);
     const orderData = (await orderResp.json()) as {
       id?: string;
       amount?: number;
       notes?: { user_id?: string; pack_inr?: string; leads?: string };
     };
+    const paymentData = (await paymentResp.json()) as {
+      id?: string;
+      order_id?: string;
+      status?: string;
+      amount?: number;
+    };
 
-    if (!orderResp.ok || !orderData.amount) {
-      return res.status(502).json({ error: 'Could not verify order amount with Razorpay.' });
+    if (!orderResp.ok || !orderData.amount || !paymentResp.ok) {
+      return res.status(502).json({ error: 'Could not verify payment with Razorpay.' });
+    }
+
+    if (
+      paymentData.status !== 'captured' ||
+      paymentData.order_id !== orderId ||
+      Number(paymentData.amount) !== Number(orderData.amount)
+    ) {
+      return res.status(400).json({ error: 'Payment is not captured or does not match order.' });
     }
 
     if (orderData.notes?.user_id && orderData.notes.user_id !== userId) {
@@ -278,48 +306,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const amountInr = Math.round(amountPaise / 100);
     const leadsCredited = getLeadsForPack(amountInr) ?? Math.floor(amountPaise / 40);
 
-    const wallet = await ensureUserWallet(supabaseAdmin, userId);
-    if (!wallet) {
-      return res.status(500).json({ error: 'Could not load user wallet.' });
-    }
+    const metadata = {
+      razorpay_order_id: orderId,
+      razorpay_payment_id: paymentId,
+      pack_inr: amountInr,
+      leads_credited: leadsCredited,
+    };
 
-    const { error: walletErr } = await supabaseAdmin
-      .from('user_wallets')
-      .update({
-        purchased_balance_paise: wallet.purchased_balance_paise + amountPaise,
-        total_recharged_paise: wallet.total_recharged_paise + amountPaise,
-        budget_cap_paise: null,
-        budget_cap_baseline_spent_paise: wallet.total_spent_paise,
-      })
-      .eq('user_id', userId);
-
-    if (walletErr) {
-      return res.status(500).json({ error: `Failed to credit wallet: ${walletErr.message}` });
-    }
-
-    await supabaseAdmin.from('usage_ledger').insert({
-      action_id: actionId,
-      user_id: userId,
-      platform: 'wallet',
-      action_type: 'recharge',
-      quantity: leadsCredited,
-      api_cost_paise: 0,
-      customer_charge_paise: amountPaise,
-      credit_source: 'purchased',
-      pricing_version: 1,
-      execution_status: 'succeeded',
-      provider_request_id: paymentId,
-      metadata: {
-        razorpay_order_id: orderId,
-        razorpay_payment_id: paymentId,
-        pack_inr: amountInr,
-        leads_credited: leadsCredited,
-      },
+    const { data: rpcCredit, error: rpcCreditErr } = await supabaseAdmin.rpc('credit_wallet_atomic', {
+      p_action_id: actionId,
+      p_user_id: userId,
+      p_amount_paise: amountPaise,
+      p_leads_credited: leadsCredited,
+      p_payment_id: paymentId,
+      p_metadata: metadata,
     });
 
+    if (rpcCreditErr || !rpcCredit || typeof rpcCredit !== 'object') {
+      return res.status(500).json({
+        error: `Failed to credit wallet atomically: ${rpcCreditErr?.message || 'Unknown RPC error'}`,
+      });
+    }
+
+    const creditRow = rpcCredit as { already_credited?: boolean };
     const payload = await buildWalletPayload(supabaseAdmin, userId);
     return res.status(200).json({
       verified: true,
+      already_credited: Boolean(creditRow.already_credited),
       credited_paise: amountPaise,
       leads_credited: leadsCredited,
       wallet: payload,

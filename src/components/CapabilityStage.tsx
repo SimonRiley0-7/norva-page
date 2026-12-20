@@ -42,7 +42,7 @@ const AGENT_FEED: NotificationItem[] = [
     time: '12m ago',
     color: '#F59E0B',
     icon: <Download className="h-5 w-5" />,
-    actionBadge: 'Tracked live',
+    actionBadge: 'Example',
   },
 ];
 

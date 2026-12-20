@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
+import { decryptToken, encryptToken } from './_crypto.js';
 
 interface VercelRequest extends IncomingMessage {
   body?: { returnTo?: string; step?: number } | string;
@@ -12,7 +13,7 @@ interface VercelResponse extends ServerResponse {
 }
 
 const REDDIT_USER_AGENT = 'web:NorvaGrowth:v1.0.0 (by /u/norvagrowth)';
-const REDDIT_SCOPES = ['identity', 'read', 'submit', 'privatemessages', 'history'];
+const REDDIT_SCOPES = ['identity', 'read', 'submit', 'history'];
 const STATE_TTL_MS = 1000 * 60 * 15; // 15 minutes
 
 function getSupabaseAdmin() {
@@ -235,10 +236,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         {
           user_id: userId,
           platform: 'reddit',
-          access_token: tokenData.access_token,
-          refresh_token: tokenData.refresh_token || null,
+          access_token: encryptToken(tokenData.access_token),
+          refresh_token: encryptToken(tokenData.refresh_token || null),
           expires_at: expiresAt,
           scopes,
+          key_version: 1,
         },
         { onConflict: 'user_id,platform' },
       );
@@ -365,17 +367,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(404).json({ error: 'NOT_CONNECTED', message: 'Connect your Reddit account first.' });
     }
 
-    let accessToken = tokenRow.access_token;
+    let accessToken = decryptToken(tokenRow.access_token) || '';
+    const decryptedRefresh = decryptToken(tokenRow.refresh_token);
+    if (!accessToken) {
+      return res.status(401).json({ error: 'TOKEN_DECRYPT_FAILED', message: 'Reconnect your Reddit account.' });
+    }
     const isExpired =
       tokenRow.expires_at && new Date(tokenRow.expires_at).getTime() - 60_000 < Date.now();
 
-    if (isExpired && tokenRow.refresh_token) {
+    if (isExpired && decryptedRefresh) {
       const refreshed = await exchangeRedditToken({
         clientId,
         clientSecret,
         grantParams: {
           grant_type: 'refresh_token',
-          refresh_token: tokenRow.refresh_token,
+          refresh_token: decryptedRefresh,
         },
       });
       if (refreshed.access_token) {
@@ -383,10 +389,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         await supabaseAdmin
           .from('platform_tokens')
           .update({
-            access_token: accessToken,
+            access_token: encryptToken(accessToken),
             expires_at: refreshed.expires_in
               ? new Date(Date.now() + refreshed.expires_in * 1000).toISOString()
               : null,
+            key_version: 1,
           })
           .eq('user_id', userId)
           .eq('platform', 'reddit');

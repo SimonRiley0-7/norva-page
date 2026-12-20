@@ -45,6 +45,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
   ];
 
   return (
+    <>
     <header
       className={`fixed top-0 right-0 left-0 z-50 transition-all duration-300 ${
         scrolled ? 'px-3 py-2.5 sm:px-6 sm:py-3' : 'bg-transparent px-3 py-3.5 sm:px-6 sm:py-5'
@@ -96,16 +97,38 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
 
         {/* Right CTA + Mobile Menu Button */}
         <div className="flex items-center gap-2.5">
-          <a
-            href={signedIn ? (INSTAGRAM_ONLY ? '/app#leads' : '/app') : '/login'}
-            onClick={(e) =>
-              handleLink(e, signedIn ? (INSTAGRAM_ONLY ? '/app#leads' : '/app') : '/login')
-            }
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
-          >
-            {signedIn ? 'Open App' : 'Sign In'}
-            <ArrowRight className="h-3.5 w-3.5" />
-          </a>
+          {signedIn ? (
+            <a
+              href={INSTAGRAM_ONLY ? '/app#leads' : '/app'}
+              onClick={(e) => handleLink(e, INSTAGRAM_ONLY ? '/app#leads' : '/app')}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
+            >
+              Open App
+              <ArrowRight className="h-3.5 w-3.5" />
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                if (currentPath !== '/') {
+                  onNavigate('/');
+                  setTimeout(() => {
+                    document.getElementById('hero-waitlist-input')?.focus();
+                  }, 250);
+                } else {
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  setTimeout(() => {
+                    document.getElementById('hero-waitlist-input')?.focus();
+                  }, 300);
+                }
+              }}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#17171C] px-3.5 py-2 text-[13px] font-medium text-white transition-all hover:bg-black hover:shadow-lg hover:shadow-black/10 sm:px-4 sm:text-[13.5px]"
+            >
+              Join waitlist
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          )}
 
           <button
             type="button"
@@ -144,5 +167,31 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
         )}
       </AnimatePresence>
     </header>
+
+    {!signedIn && (
+      <div className="fixed right-4 bottom-4 left-4 z-40 md:hidden">
+        <button
+          type="button"
+          onClick={() => {
+            if (currentPath !== '/') {
+              onNavigate('/');
+              setTimeout(() => {
+                document.getElementById('hero-waitlist-input')?.focus();
+              }, 250);
+            } else {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              setTimeout(() => {
+                document.getElementById('hero-waitlist-input')?.focus();
+              }, 300);
+            }
+          }}
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] py-3.5 text-[14.5px] font-medium text-white shadow-[0_14px_32px_-8px_rgba(23,23,28,0.45)] backdrop-blur-xl transition-all active:scale-[0.98]"
+        >
+          <span>Join the waitlist</span>
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </div>
+    )}
+    </>
   );
 }

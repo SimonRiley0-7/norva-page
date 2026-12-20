@@ -31,12 +31,43 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const parsed = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
-  const name = String(parsed.name || '').trim();
-  const email = String(parsed.email || '').trim();
-  const message = String(parsed.message || '').trim();
+  const name = String(parsed.name || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 120);
+  const email = String(parsed.email || '').trim().slice(0, 254);
+  const message = String(parsed.message || '').trim().slice(0, 4000);
 
   if (!name || !EMAIL_RE.test(email) || !message) {
     return res.status(400).json({ error: 'Please fill out your name, valid email, and message.' });
+  }
+
+  if (hasSupabase) {
+    const vercelFwd = req.headers['x-vercel-forwarded-for'];
+    const realIp = req.headers['x-real-ip'];
+    const fwd = req.headers['x-forwarded-for'];
+    const ip =
+      (typeof vercelFwd === 'string' && vercelFwd ? vercelFwd.split(',')[0].trim() : '') ||
+      (typeof realIp === 'string' && realIp ? realIp.trim() : '') ||
+      (typeof fwd === 'string' && fwd ? fwd.split(',')[0].trim() : '') ||
+      req.socket?.remoteAddress ||
+      'unknown';
+    try {
+      const rlRes = await fetch(`${supabaseUrl}/rest/v1/rpc/check_rate_limit_atomic`, {
+        method: 'POST',
+        headers: {
+          apikey: serviceKey!,
+          Authorization: `Bearer ${serviceKey!}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ p_rate_key: `contact_ip:${ip}`, p_limit: 5, p_window_seconds: 3600 }),
+      });
+      if (rlRes.ok) {
+        const rl = (await rlRes.json()) as { allowed?: boolean };
+        if (rl.allowed === false) {
+          return res.status(429).json({ error: 'Too many contact requests. Please try again later.' });
+        }
+      }
+    } catch {
+      // Non-blocking if rate limit RPC is unavailable
+    }
   }
 
   if (hasSupabase) {

@@ -1,5 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createClient } from '@supabase/supabase-js';
+import { decryptToken } from './_crypto.js';
+import { checkUserRateLimit } from './_tracking.js';
 
 interface VercelRequest extends IncomingMessage {
   body?:
@@ -572,6 +574,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   // 2. POST ?action=scan -> discover fresh threads + warm-up/karma gate + draft replies
   if (req.method === 'POST' && action === 'scan') {
+    const rl = await checkUserRateLimit(supabaseAdmin, userId, 'reddit_scan', 15, 3600);
+    if (!rl.allowed) {
+      return res.status(429).json({
+        error: `Rate limit reached (15 scans/hour). Try again in ${Math.ceil(rl.retryAfterSeconds / 60)} minute(s).`,
+      });
+    }
     const body = parseBody(req.body);
     const customSubs = Array.isArray(body.subreddits)
       ? body.subreddits.filter((s): s is string => typeof s === 'string' && s.trim().length > 0)
@@ -920,7 +928,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       .eq('platform', 'reddit')
       .maybeSingle();
 
-    if (!tokenRow?.access_token) {
+    const accessToken = decryptToken(tokenRow?.access_token);
+    if (!accessToken) {
       return res.status(200).json({
         requiresAssistedOpen: true,
         url: opp.url,
@@ -932,7 +941,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const postResp = await fetch('https://oauth.reddit.com/api/comment', {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${tokenRow.access_token}`,
+        Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/x-www-form-urlencoded',
         'User-Agent': REDDIT_USER_AGENT,
       },

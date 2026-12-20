@@ -550,3 +550,267 @@ ALTER TABLE public.instagram_leads
 
 ALTER TABLE public.instagram_leads
   ADD COLUMN IF NOT EXISTS outcome_verified boolean NOT NULL DEFAULT false;
+
+-- =====================================================================
+-- HARDENING: ATOMIC WALLET RPCs, RATE LIMITS, ADMIN LOCKOUT & TOKEN KEY VERSION
+-- =====================================================================
+
+ALTER TABLE public.platform_tokens
+  ADD COLUMN IF NOT EXISTS key_version integer NOT NULL DEFAULT 1;
+
+CREATE TABLE IF NOT EXISTS public.admin_login_attempts (
+  ip text PRIMARY KEY,
+  fail_count integer NOT NULL DEFAULT 0,
+  reset_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.admin_login_attempts ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS public.user_rate_limits (
+  rate_key text PRIMARY KEY,
+  window_start timestamptz NOT NULL DEFAULT now(),
+  hit_count integer NOT NULL DEFAULT 0
+);
+
+ALTER TABLE public.user_rate_limits ENABLE ROW LEVEL SECURITY;
+
+CREATE OR REPLACE FUNCTION public.check_rate_limit_atomic(
+  p_rate_key text,
+  p_limit integer,
+  p_window_seconds integer
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_now timestamptz := now();
+  v_row public.user_rate_limits%ROWTYPE;
+  v_retry integer;
+BEGIN
+  INSERT INTO public.user_rate_limits (rate_key, window_start, hit_count)
+  VALUES (p_rate_key, v_now, 0)
+  ON CONFLICT (rate_key) DO NOTHING;
+
+  SELECT * INTO v_row
+  FROM public.user_rate_limits
+  WHERE rate_key = p_rate_key
+  FOR UPDATE;
+
+  IF v_row.window_start + make_interval(secs => p_window_seconds) <= v_now THEN
+    UPDATE public.user_rate_limits
+    SET window_start = v_now, hit_count = 1
+    WHERE rate_key = p_rate_key;
+
+    RETURN jsonb_build_object('allowed', true, 'remaining', GREATEST(0, p_limit - 1), 'retry_after_seconds', 0);
+  END IF;
+
+  IF v_row.hit_count >= p_limit THEN
+    v_retry := GREATEST(1, CEIL(EXTRACT(EPOCH FROM (v_row.window_start + make_interval(secs => p_window_seconds) - v_now)))::integer);
+    RETURN jsonb_build_object('allowed', false, 'remaining', 0, 'retry_after_seconds', v_retry);
+  END IF;
+
+  UPDATE public.user_rate_limits
+  SET hit_count = v_row.hit_count + 1
+  WHERE rate_key = p_rate_key;
+
+  RETURN jsonb_build_object('allowed', true, 'remaining', GREATEST(0, p_limit - (v_row.hit_count + 1)), 'retry_after_seconds', 0);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.debit_wallet_atomic(
+  p_action_id text,
+  p_user_id uuid,
+  p_campaign_id uuid,
+  p_platform text,
+  p_action_type text,
+  p_quantity integer,
+  p_api_cost_paise integer,
+  p_customer_charge_paise integer,
+  p_pricing_version integer,
+  p_execution_status text,
+  p_provider_request_id text,
+  p_post_or_conversation_id text,
+  p_metadata jsonb DEFAULT '{}'::jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_wallet public.user_wallets%ROWTYPE;
+  v_promo_avail integer := 0;
+  v_from_promo integer := 0;
+  v_from_purchased integer := 0;
+  v_remaining integer := 0;
+  v_credit_source text := 'none';
+BEGIN
+  IF p_quantity < 0 OR p_api_cost_paise < 0 OR p_customer_charge_paise < 0 THEN
+    RAISE EXCEPTION 'Invalid negative debit argument';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.usage_ledger WHERE action_id = p_action_id) THEN
+    RETURN jsonb_build_object('ok', true, 'duplicate', true);
+  END IF;
+
+  INSERT INTO public.user_wallets (user_id)
+  VALUES (p_user_id)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  SELECT * INTO v_wallet
+  FROM public.user_wallets
+  WHERE user_id = p_user_id
+  FOR UPDATE;
+
+  IF p_customer_charge_paise > 0 THEN
+    IF p_action_type <> 'instagram_search'
+       AND v_wallet.promo_balance_paise > 0
+       AND v_wallet.promo_expires_at > now() THEN
+      v_promo_avail := v_wallet.promo_balance_paise;
+    END IF;
+
+    v_from_promo := LEAST(v_promo_avail, p_customer_charge_paise);
+    v_remaining := p_customer_charge_paise - v_from_promo;
+
+    IF v_wallet.purchased_balance_paise < v_remaining THEN
+      RETURN jsonb_build_object(
+        'ok', false,
+        'insufficient', true,
+        'purchased_balance_paise', v_wallet.purchased_balance_paise
+      );
+    END IF;
+
+    v_from_purchased := v_remaining;
+
+    IF v_from_promo > 0 AND v_from_purchased > 0 THEN
+      v_credit_source := 'mixed';
+    ELSIF v_from_promo > 0 THEN
+      v_credit_source := 'promo';
+    ELSIF v_from_purchased > 0 THEN
+      v_credit_source := 'purchased';
+    END IF;
+
+    UPDATE public.user_wallets
+    SET
+      promo_balance_paise = GREATEST(0, v_wallet.promo_balance_paise - v_from_promo),
+      purchased_balance_paise = GREATEST(0, v_wallet.purchased_balance_paise - v_from_purchased),
+      total_spent_paise = v_wallet.total_spent_paise + p_customer_charge_paise,
+      total_api_cost_paise = v_wallet.total_api_cost_paise + p_api_cost_paise
+    WHERE user_id = p_user_id;
+  ELSIF p_api_cost_paise > 0 THEN
+    UPDATE public.user_wallets
+    SET total_api_cost_paise = v_wallet.total_api_cost_paise + p_api_cost_paise
+    WHERE user_id = p_user_id;
+  END IF;
+
+  INSERT INTO public.usage_ledger (
+    action_id, user_id, campaign_id, platform, action_type, quantity,
+    api_cost_paise, customer_charge_paise, credit_source, pricing_version,
+    execution_status, provider_request_id, post_or_conversation_id, metadata
+  ) VALUES (
+    p_action_id, p_user_id, p_campaign_id, p_platform, p_action_type, p_quantity,
+    p_api_cost_paise, p_customer_charge_paise, v_credit_source, p_pricing_version,
+    p_execution_status, p_provider_request_id, p_post_or_conversation_id, COALESCE(p_metadata, '{}'::jsonb)
+  );
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'duplicate', false,
+    'credit_source', v_credit_source,
+    'purchased_balance_paise', GREATEST(0, v_wallet.purchased_balance_paise - v_from_purchased)
+  );
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.credit_wallet_atomic(
+  p_action_id text,
+  p_user_id uuid,
+  p_amount_paise integer,
+  p_leads_credited integer,
+  p_payment_id text,
+  p_metadata jsonb DEFAULT '{}'::jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_wallet public.user_wallets%ROWTYPE;
+BEGIN
+  IF p_amount_paise <= 0 OR p_leads_credited < 0 THEN
+    RAISE EXCEPTION 'Invalid credit amount';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.usage_ledger WHERE action_id = p_action_id) THEN
+    RETURN jsonb_build_object('ok', true, 'already_credited', true);
+  END IF;
+
+  INSERT INTO public.user_wallets (user_id)
+  VALUES (p_user_id)
+  ON CONFLICT (user_id) DO NOTHING;
+
+  SELECT * INTO v_wallet
+  FROM public.user_wallets
+  WHERE user_id = p_user_id
+  FOR UPDATE;
+
+  UPDATE public.user_wallets
+  SET
+    purchased_balance_paise = v_wallet.purchased_balance_paise + p_amount_paise,
+    total_recharged_paise = v_wallet.total_recharged_paise + p_amount_paise,
+    budget_cap_paise = NULL,
+    budget_cap_baseline_spent_paise = v_wallet.total_spent_paise
+  WHERE user_id = p_user_id;
+
+  INSERT INTO public.usage_ledger (
+    action_id, user_id, platform, action_type, quantity,
+    api_cost_paise, customer_charge_paise, credit_source, pricing_version,
+    execution_status, provider_request_id, metadata
+  ) VALUES (
+    p_action_id, p_user_id, 'wallet', 'recharge', p_leads_credited,
+    0, p_amount_paise, 'purchased', 1,
+    'succeeded', p_payment_id, COALESCE(p_metadata, '{}'::jsonb)
+  );
+
+  RETURN jsonb_build_object(
+    'ok', true,
+    'already_credited', false,
+    'credited_paise', p_amount_paise,
+    'leads_credited', p_leads_credited
+  );
+END;
+$$;
+
+-- Lock down SECURITY DEFINER RPCs: service_role ONLY (never callable from browser/anon)
+REVOKE ALL ON FUNCTION public.check_rate_limit_atomic(text, integer, integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.check_rate_limit_atomic(text, integer, integer) TO service_role;
+
+REVOKE ALL ON FUNCTION public.debit_wallet_atomic(text, uuid, uuid, text, text, integer, integer, integer, integer, text, text, text, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.debit_wallet_atomic(text, uuid, uuid, text, text, integer, integer, integer, integer, text, text, text, jsonb) TO service_role;
+
+REVOKE ALL ON FUNCTION public.credit_wallet_atomic(text, uuid, integer, integer, text, jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.credit_wallet_atomic(text, uuid, integer, integer, text, jsonb) TO service_role;
+
+-- Lock down RLS: users can SELECT (and disconnect connected_accounts), while all mutations go through service_role APIs
+DROP POLICY IF EXISTS "Users update own connected_accounts" ON public.connected_accounts;
+
+DROP POLICY IF EXISTS "Users manage own opportunities" ON public.opportunities;
+DO $$ BEGIN
+  CREATE POLICY "Users read own opportunities" ON public.opportunities
+    FOR SELECT USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP POLICY IF EXISTS "Users manage own instagram_leads" ON public.instagram_leads;
+DO $$ BEGIN
+  CREATE POLICY "Users read own instagram_leads" ON public.instagram_leads
+    FOR SELECT USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+DROP POLICY IF EXISTS "Users manage own linkedin_opportunities" ON public.linkedin_opportunities;
+DO $$ BEGIN
+  CREATE POLICY "Users read own linkedin_opportunities" ON public.linkedin_opportunities
+    FOR SELECT USING (auth.uid() = user_id);
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
