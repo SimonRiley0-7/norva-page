@@ -88,7 +88,7 @@ export function StackingPipeline() {
           </div>
           <p className="mt-3 text-[13px] leading-relaxed text-[#17171C]">
             honestly the biggest giveaway is opening with hype instead of solving the thread
-            first. what worked for us was matching our own comment length and keeping a 90m
+            first. what usually works is matching our own comment length and keeping a 90m
             pacing gap. happy to share our waitlist link if helpful: meetnorva.com/r/norva_rd_9a8f12
           </p>
         </div>

@@ -134,7 +134,7 @@ export function Hero() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@yoursaas.com"
-                    className="h-12 flex-1 rounded-full border border-[#E2DFD9] bg-white/95 px-5 text-[14.5px] text-[#17171C] placeholder-[#8E8E98] shadow-xs outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15"
+                    className="h-12 min-h-[48px] w-full rounded-full border border-[#E2DFD9] bg-white/95 px-5 py-3 text-[14.5px] text-[#17171C] placeholder-[#8E8E98] shadow-xs outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15 sm:flex-1"
                   />
                   <button
                     type="submit"
@@ -157,7 +157,7 @@ export function Hero() {
               <p className="mt-1 text-[12.5px] font-medium text-[#5A5A66]">
                 {waitlistCount !== null
                   ? `${waitlistCount} SaaS founders on the waitlist · Nothing posts without your approval`
-                  : 'SaaS founders on the waitlist · Nothing posts without your approval'}
+                  : 'Nothing posts without your approval'}
               </p>
             </motion.div>
 

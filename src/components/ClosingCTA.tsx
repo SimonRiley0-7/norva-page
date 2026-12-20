@@ -114,8 +114,7 @@ export function ClosingCTA() {
           </h2>
 
           <p className="mx-auto mt-4 max-w-[520px] text-[15.5px] leading-relaxed text-[#5A5A66]">
-            Instagram Pilot is live now. X, LinkedIn &amp; Reddit are coming soon — join the waitlist
-            for early access as we open those channels.
+            Join the waitlist for early access on Reddit, X and LinkedIn.
           </p>
 
           <div className="mx-auto mt-8 max-w-[520px]">
