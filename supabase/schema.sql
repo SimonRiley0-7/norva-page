@@ -814,3 +814,20 @@ DO $$ BEGIN
   CREATE POLICY "Users read own linkedin_opportunities" ON public.linkedin_opportunities
     FOR SELECT USING (auth.uid() = user_id);
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
+-- =====================================================================
+-- UNIQUE WEBSITE CLICKS / VISITS (DEDUPLICATED PER VISITOR & PATH)
+-- =====================================================================
+
+CREATE TABLE IF NOT EXISTS public.website_visits (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  visitor_hash text NOT NULL,
+  path text NOT NULL DEFAULT '/',
+  referrer_source text NOT NULL DEFAULT 'direct',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (visitor_hash, path)
+);
+
+ALTER TABLE public.website_visits ENABLE ROW LEVEL SECURITY;
+
+CREATE INDEX IF NOT EXISTS idx_website_visits_created ON public.website_visits (created_at DESC);

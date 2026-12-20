@@ -64,6 +64,8 @@ interface AdminSummary {
   discovery_efficiency: number;
   cost_per_lead_customer_paise: number;
   cost_per_lead_internal_paise: number;
+  unique_website_visits?: number;
+  visit_sources?: Array<{ source: string; count: number }>;
 }
 
 interface PlatformBreakdownRow {
@@ -703,30 +705,21 @@ export function AdminPage({
 
         <div className="liquid-glass-card rounded-2xl p-5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[#5A5A66]">Unused User Credits & Quotas</span>
-            <Wallet className="h-4 w-4 text-[#7B5CF0]" />
+            <span className="text-xs font-medium text-[#5A5A66]">Unique Website Clicks</span>
+            <Activity className="h-4 w-4 text-[#7B5CF0]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="text-3xl font-semibold tracking-tight text-[#17171C]">
-              {formatInr(
-                (summary?.total_purchased_remaining_paise ?? 0) +
-                  (summary?.total_promo_remaining_paise ?? 0),
-              )}
+              {summary?.unique_website_visits ?? 0}
             </span>
             <span className="text-xs font-medium text-[#5A5A66]">
-              ({Math.floor(
-                ((summary?.total_purchased_remaining_paise ?? 0) +
-                  (summary?.total_promo_remaining_paise ?? 0)) /
-                  27,
-              )}{' '}
-              credits)
+              ({waitlist.length} waitlist)
             </span>
           </div>
-          <div className="mt-1 text-[11px] text-[#5A5A66]">
-            Places Enterprise: {summary?.places_calls_count ?? 0}/1,000 · Serper:{' '}
-            {summary?.live_serper_used !== null && summary?.live_serper_used !== undefined
-              ? `${summary.live_serper_used}/2,500 used (${summary.live_serper_balance} left)`
-              : 'N/A'}
+          <div className="mt-1 truncate text-[11px] text-[#5A5A66]">
+            {summary?.visit_sources && summary.visit_sources.length > 0
+              ? summary.visit_sources.map((s) => `${s.source}: ${s.count}`).join(' · ')
+              : 'Deduplicated per visitor & path'}
           </div>
         </div>
       </div>

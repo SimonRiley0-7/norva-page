@@ -137,6 +137,22 @@ export function App() {
     }
   }, [currentPath]);
 
+  useEffect(() => {
+    if (currentPath.startsWith('/admin')) return;
+    const key = `norva_visited_${currentPath}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    void fetch('/api/track-visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        path: currentPath,
+        referrer: document.referrer || '',
+        search: window.location.search || '',
+      }),
+    }).catch(() => {});
+  }, [currentPath]);
+
   const navigate = useCallback((to: string) => {
     const [rawPath, hash] = to.split('#');
     const targetPath = normalizePath(rawPath || '/');
