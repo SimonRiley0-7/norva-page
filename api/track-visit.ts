@@ -67,6 +67,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ ok: true, ignored: 'bot' });
   }
 
+  const cookieHeader = String(req.headers.cookie || '');
+  if (cookieHeader.includes('norva_admin_session=')) {
+    return res.status(200).json({ ok: true, ignored: 'admin_session' });
+  }
+
   const rawSupabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '').trim();
   const serviceKey = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
   if (!rawSupabaseUrl || !serviceKey) {

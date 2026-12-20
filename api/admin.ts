@@ -358,7 +358,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     let visitsQuery = supabaseAdmin
       .from('website_visits')
-      .select('referrer_source, path, created_at')
+      .select('visitor_hash, referrer_source, path, created_at')
       .order('created_at', { ascending: false })
       .limit(5000);
     if (sinceIso) visitsQuery = visitsQuery.gte('created_at', sinceIso);
@@ -612,13 +612,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       deliveredLeadsCount > 0 ? Math.round(actualApiCostPaise / deliveredLeadsCount) : 0;
 
     const visitRows = (visitsRes.data || []) as Array<{
+      visitor_hash: string;
       referrer_source: string;
       path: string;
       created_at: string;
     }>;
-    const sourceCounts = new Map<string, number>();
+    const seenVisitorsBySource = new Map<string, string>();
     for (const v of visitRows) {
-      const src = v.referrer_source || 'direct';
+      if (!seenVisitorsBySource.has(v.visitor_hash)) {
+        seenVisitorsBySource.set(v.visitor_hash, v.referrer_source || 'direct');
+      }
+    }
+    const sourceCounts = new Map<string, number>();
+    for (const src of seenVisitorsBySource.values()) {
       sourceCounts.set(src, (sourceCounts.get(src) || 0) + 1);
     }
     const visitSources = [...sourceCounts.entries()]
@@ -631,7 +637,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       waitlist: waitlistRes.data || [],
       contacts: contactRes.data || [],
       summary: {
-        unique_website_visits: visitRows.length,
+        unique_website_visits: seenVisitorsBySource.size,
         visit_sources: visitSources,
         total_recharged_paise: totalRechargedPaise,
         consumed_credits_paise: consumedCreditsPaise,

@@ -138,19 +138,31 @@ export function App() {
   }, [currentPath]);
 
   useEffect(() => {
-    if (currentPath.startsWith('/admin')) return;
+    if (currentPath.startsWith('/admin') || currentPath === '/app' || currentPath === '/login') return;
     const key = `norva_visited_${currentPath}`;
     if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, '1');
-    void fetch('/api/track-visit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        path: currentPath,
-        referrer: document.referrer || '',
-        search: window.location.search || '',
-      }),
-    }).catch(() => {});
+
+    let cancelled = false;
+    (async () => {
+      if (supabase) {
+        const { data } = await supabase.auth.getSession();
+        if (cancelled || data.session) return;
+      }
+      sessionStorage.setItem(key, '1');
+      await fetch('/api/track-visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          path: currentPath,
+          referrer: document.referrer || '',
+          search: window.location.search || '',
+        }),
+      }).catch(() => {});
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [currentPath]);
 
   const navigate = useCallback((to: string) => {
