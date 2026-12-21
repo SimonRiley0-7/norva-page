@@ -41,6 +41,9 @@ export function Footer({ onNavigate }: FooterProps) {
           <a href="/examples" onClick={(e) => handleLink(e, '/examples')} className="hover:text-[#17171C]">
             Examples
           </a>
+          <a href="/pricing" onClick={(e) => handleLink(e, '/pricing')} className="hover:text-[#17171C]">
+            Pricing
+          </a>
           <a href="/contact" onClick={(e) => handleLink(e, '/contact')} className="hover:text-[#17171C]">
             Contact
           </a>

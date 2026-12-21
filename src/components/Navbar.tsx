@@ -43,6 +43,7 @@ export function Navbar({ currentPath, onNavigate }: NavbarProps) {
     { label: 'How it Works', href: '/#how-it-works' },
     { label: 'Features', href: '/#capabilities' },
     { label: 'Examples', href: '/examples' },
+    { label: 'Pricing', href: '/pricing' },
     { label: 'FAQ', href: '/#faq' },
   ];
 
