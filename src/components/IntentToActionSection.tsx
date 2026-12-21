@@ -15,7 +15,7 @@ export function IntentToActionSection() {
     {
       step: 'Step 02',
       title: 'Pick your goal & platforms',
-      content: 'Choose Waitlist Signups or App Downloads, then select Reddit, X, or LinkedIn for 3–30 days.',
+      content: 'Pick Reddit, X or LinkedIn and how long to run.',
       image:
         'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?q=80&w=1200&auto=format&fit=crop',
       badge: 'Goal & Pacing',
@@ -60,7 +60,7 @@ export function IntentToActionSection() {
 
           <p className="text-[17px] leading-relaxed text-[#5A5A66] sm:text-[18px]">
             No spam blasts, no fake engagement—just helpful answers written the way you actually talk that bring
-            real waitlist signups and app downloads.
+            real waitlist signups.
           </p>
         </div>
 

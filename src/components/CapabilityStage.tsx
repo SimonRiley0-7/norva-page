@@ -140,7 +140,7 @@ export function CapabilityStage() {
                 files={[
                   { name: 'writing_style.json', meta: 'Learned from your messages' },
                   { name: 'community_rules', meta: 'Respects every forum' },
-                  { name: 'growth_results', meta: 'Signups & .dmg counts' },
+                  { name: 'growth_results', meta: 'Verified waitlist signups' },
                 ]}
               />
             </div>

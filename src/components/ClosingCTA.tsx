@@ -175,7 +175,7 @@ export function ClosingCTA() {
                           Primary Goal <span className="text-[#8E8E98]">(pick or type your own)</span>
                         </label>
                         <div className="mb-2 flex flex-wrap gap-1.5">
-                          {['Waitlist Signups', 'App Downloads'].map((preset) => (
+                          {['Waitlist Signups', 'Early Demo Calls'].map((preset) => (
                             <button
                               key={preset}
                               type="button"
