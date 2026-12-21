@@ -130,7 +130,7 @@ export function ProblemSection() {
             </h3>
             <p className="mt-2 text-[14.5px] leading-relaxed text-[#5A5A66]">
               Checks subreddit link rules, spaces replies 90+ minutes apart, strips AI-slop, and
-              tracks real waitlist signups and macOS/Windows downloads.
+              tracks real waitlist signups.
             </p>
           </div>
         </div>

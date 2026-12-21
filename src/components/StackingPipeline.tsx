@@ -95,7 +95,7 @@ export function StackingPipeline() {
       ),
     },
     {
-      title: 'Tracks real signups & downloads',
+      title: 'Tracks real waitlist signups',
       topOffset: 'md:sticky md:top-32',
       content: (
         <div className="overflow-hidden rounded-2xl border border-black/[0.06] bg-[#FAF9F7]">

@@ -75,7 +75,7 @@ export function SafetySection() {
           </h2>
           <p className="text-[16px] leading-relaxed text-[#5A5A66] sm:text-[17px]">
             Your reputation matters. Norva helps you show up in the right conversations, sound like
-            yourself, and measure real signups and downloads.
+            yourself, and measure real waitlist signups.
           </p>
         </div>
 
