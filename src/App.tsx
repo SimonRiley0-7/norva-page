@@ -138,7 +138,12 @@ export function App() {
   }, [currentPath]);
 
   useEffect(() => {
+    const host = window.location.hostname.toLowerCase();
     if (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host.endsWith('.local') ||
       currentPath.startsWith('/admin') ||
       currentPath === '/app' ||
       currentPath === '/login' ||

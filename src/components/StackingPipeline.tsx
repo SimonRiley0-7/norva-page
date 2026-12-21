@@ -28,10 +28,10 @@ export function StackingPipeline() {
               </span>
             </div>
             <div className="flex items-center justify-between rounded-xl bg-white px-3.5 py-2.5 shadow-2xs">
-              <span className="font-medium text-[#17171C]">WhatsApp Export Chat (.txt)</span>
+              <span className="font-medium text-[#17171C]">Pasted Founder Replies &amp; Takes</span>
               <span className="inline-flex items-center gap-1 font-mono text-emerald-600">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                142 lines
+                5 samples
               </span>
             </div>
             <div className="rounded-xl border border-[#7B5CF0]/20 bg-[#7B5CF0]/[0.05] px-3.5 py-2.5 font-mono text-[11.5px] text-[#17171C]">
@@ -53,7 +53,7 @@ export function StackingPipeline() {
           {[
             { name: 'r/SaaS · First 100 waitlist users', rule: 'allows_links: true', score: '96%' },
             { name: 'r/productivity · Solo CRM tools', rule: 'no_links (Q&A)', score: '91%' },
-            { name: 'X · Build in Public (.dmg tracking)', rule: '90m gap ready', score: '89%' },
+            { name: 'X · Build in Public replies', rule: '90m gap ready', score: '89%' },
             { name: 'LinkedIn · Founder launch threads', rule: 'assisted_open', score: '84%' },
           ].map((row) => (
             <div
@@ -106,8 +106,8 @@ export function StackingPipeline() {
           </div>
           {[
             { name: 'r/SaaS Waitlist Push', status: 'Active', val: '41 signups', active: true },
-            { name: 'X Build-in-Public (.dmg)', status: 'Active', val: '26 Mac apps', active: true },
-            { name: 'r/productivity Q&A', status: 'Active', val: '12 Win .exe', active: true },
+            { name: 'X Build-in-Public', status: 'Active', val: '26 replies', active: true },
+            { name: 'r/productivity Q&A', status: 'Active', val: '12 demos', active: true },
             { name: 'Warmup Alt Account', status: 'Paused', val: 'Karma < 50', active: false },
           ].map((row) => (
             <div

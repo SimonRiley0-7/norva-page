@@ -102,7 +102,7 @@ export function ClosingCTA() {
           <div className="liquid-glass-pill mb-4 inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-[12px] font-medium text-[#7B5CF0]">
             <Sparkles className="h-3.5 w-3.5" />
             <span>
-              {waitlistCount !== null
+              {waitlistCount !== null && waitlistCount >= 25
                 ? `Private Beta · ${waitlistCount} founders joined`
                 : 'Private Beta · Early Access'}
             </span>

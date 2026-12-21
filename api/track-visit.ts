@@ -62,6 +62,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
+  const hostHeader = String(req.headers.host || req.headers.origin || '').toLowerCase();
+  if (/\b(localhost|127\.0\.0\.1|::1)\b/.test(hostHeader)) {
+    return res.status(200).json({ ok: true, ignored: 'localhost' });
+  }
+
   const ua = String(req.headers['user-agent'] || '');
   if (!ua || BOT_UA_RE.test(ua)) {
     return res.status(200).json({ ok: true, ignored: 'bot' });
@@ -102,6 +107,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const ip = getClientIp(req);
+  if (ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') {
+    return res.status(200).json({ ok: true, ignored: 'loopback' });
+  }
   const visitorHash = crypto
     .createHash('sha256')
     .update(`${ip}|${ua}`)

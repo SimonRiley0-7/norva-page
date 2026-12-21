@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, Globe, Sparkles } from 'lucide-react';
 import { BorderBeam } from './BorderBeam';
 
 export function Hero() {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [isMuted, setIsMuted] = useState(true);
   const [email, setEmail] = useState('');
+  const [productUrl, setProductUrl] = useState('');
   const [status, setStatus] = useState<'idle' | 'submitting' | 'joined' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const [waitlistCount, setWaitlistCount] = useState<number | null>(null);
+  const [approvedDemo, setApprovedDemo] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -26,13 +26,6 @@ export function Hero() {
     };
   }, []);
 
-  const toggleMute = () => {
-    if (!videoRef.current) return;
-    const next = !isMuted;
-    videoRef.current.muted = next;
-    setIsMuted(next);
-  };
-
   const handleWaitlistSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
@@ -48,7 +41,10 @@ export function Hero() {
       const resp = await fetch('/api/waitlist', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: cleanEmail }),
+        body: JSON.stringify({
+          email: cleanEmail,
+          product_url: productUrl.trim() || null,
+        }),
       });
       const json = (await resp.json().catch(() => ({}))) as {
         error?: string;
@@ -122,30 +118,47 @@ export function Hero() {
               {status === 'joined' ? (
                 <div className="flex items-center gap-2.5 rounded-2xl border border-[#10B981]/30 bg-white/90 px-4 py-3.5 text-[14px] font-medium text-[#17171C] shadow-sm">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
-                  <span>You&apos;re on the waitlist! We&apos;ll email you when your spot opens.</span>
+                  <span>
+                    {productUrl.trim()
+                      ? "You're on the waitlist! We'll send 5 fresh posts for your SaaS within 48 hours."
+                      : "You're on the waitlist! We'll email you when your spot opens."}
+                  </span>
                 </div>
               ) : (
                 <form
                   onSubmit={handleWaitlistSubmit}
-                  className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center"
+                  className="flex w-full flex-col gap-2.5"
                 >
-                  <input
-                    id="hero-waitlist-input"
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@yoursaas.com"
-                    className="h-12 min-h-[48px] w-full rounded-full border border-[#E2DFD9] bg-white/95 px-5 py-3 text-[14.5px] text-[#17171C] placeholder-[#8E8E98] shadow-xs outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15 sm:flex-1"
-                  />
-                  <button
-                    type="submit"
-                    disabled={status === 'submitting'}
-                    className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 text-[14.5px] font-medium text-white shadow-lg shadow-black/10 transition-all hover:bg-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    <span>{status === 'submitting' ? 'Joining...' : 'Join the waitlist'}</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </button>
+                  <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center">
+                    <input
+                      id="hero-waitlist-input"
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="you@yoursaas.com"
+                      className="h-12 min-h-[48px] w-full rounded-full border border-[#E2DFD9] bg-white/95 px-5 py-3 text-[14.5px] text-[#17171C] placeholder-[#8E8E98] shadow-xs outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15 sm:flex-1"
+                    />
+                    <button
+                      type="submit"
+                      disabled={status === 'submitting'}
+                      className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 text-[14.5px] font-medium text-white shadow-lg shadow-black/10 transition-all hover:bg-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      <span>{status === 'submitting' ? 'Joining...' : 'Join the waitlist'}</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="relative flex items-center">
+                    <Globe className="pointer-events-none absolute left-4 h-4 w-4 text-[#8E8E98]" />
+                    <input
+                      type="text"
+                      value={productUrl}
+                      onChange={(e) => setProductUrl(e.target.value)}
+                      placeholder="your SaaS URL (optional)"
+                      aria-label="Your SaaS URL (optional)"
+                      className="h-11 w-full rounded-full border border-[#E2DFD9] bg-white/85 pr-4 pl-10 text-[13.5px] text-[#17171C] placeholder-[#8E8E98] outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15"
+                    />
+                  </div>
                 </form>
               )}
 
@@ -153,11 +166,12 @@ export function Hero() {
                 <p className="mt-2 text-[12.5px] font-medium text-[#B91C1C]">{errorMsg}</p>
               )}
 
-              <p className="mt-2.5 text-[12.5px] font-medium text-[#6B6B78]">
-                Email only. No card.
+              <p className="mt-2.5 text-[12.5px] font-medium text-[#5A5A66]">
+                Drop your SaaS URL and we&apos;ll send you 5 fresh posts from people who need it,
+                free, within 48 hours.
               </p>
-              <p className="mt-1 text-[12.5px] font-medium text-[#5A5A66]">
-                {waitlistCount !== null
+              <p className="mt-1 text-[12.5px] font-medium text-[#6B6B78]">
+                {waitlistCount !== null && waitlistCount >= 25
                   ? `${waitlistCount} SaaS founders on the waitlist · Nothing posts without your approval`
                   : 'Nothing posts without your approval'}
               </p>
@@ -184,47 +198,74 @@ export function Hero() {
             </motion.div>
           </div>
 
-          {/* RIGHT: Product Video Showcase (Above the fold alongside Hero copy) */}
+          {/* RIGHT: Real Example Card (Post + Norva Draft + Approve) */}
           <motion.div
             initial={{ opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             className="lg:col-span-7"
           >
-            <div className="liquid-glass-card relative overflow-hidden rounded-[26px] p-2 sm:rounded-[32px] sm:p-2.5">
+            <div className="liquid-glass-card relative overflow-hidden rounded-[26px] p-5 sm:rounded-[32px] sm:p-7">
               <BorderBeam duration={7} colorFrom="#7B5CF0" colorTo="#C4B0FA" />
 
-              <div className="relative aspect-video w-full overflow-hidden rounded-[20px] bg-[#0B0D16] sm:rounded-[24px]">
-                <video
-                  ref={videoRef}
-                  src="/NORVA-Prism.mp4"
-                  autoPlay
-                  muted
-                  loop
-                  playsInline
-                  preload="metadata"
-                  className="h-full w-full object-cover"
-                />
-
-                <div className="pointer-events-none absolute top-3.5 left-3.5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-black/45 px-3 py-1 text-[11.5px] font-medium text-white backdrop-blur-md">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#7B5CF0]" />
-                  <span>Product Preview</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.06] pb-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    Lead · Explicit Demand
+                  </span>
+                  <span className="text-[12px] font-medium text-[#6B6B78]">
+                    r/SaaS · 2h ago · 3 replies (Example)
+                  </span>
                 </div>
+                <span className="font-mono text-[11px] text-[#7B5CF0]">Voice DNA match</span>
+              </div>
 
+              <div className="mt-4 rounded-2xl border border-black/[0.06] bg-white/80 p-4">
+                <p className="text-[11.5px] font-semibold tracking-wide text-[#8E8E98] uppercase">
+                  Found Post
+                </p>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-[#17171C]">
+                  &ldquo;Sitting at 15,000 unread emails across two shared inboxes and our ops team
+                  still copies action items into spreadsheets by hand. Anyone recommend a tool
+                  that handles this without breaking?&rdquo;
+                </p>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-[#7B5CF0]/20 bg-[#7B5CF0]/[0.04] p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[11.5px] font-semibold tracking-wide text-[#7B5CF0] uppercase">
+                    Norva Drafted Reply (Your Voice)
+                  </p>
+                  <span className="text-[11px] font-medium text-[#6B6B78]">No pitch until they reply</span>
+                </div>
+                <p className="mt-1.5 text-[14px] leading-relaxed text-[#17171C]">
+                  shared inboxes break fast once two people start copying updates into sheets.
+                  are those action items coming mostly from customer threads or internal handoffs?
+                </p>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span className="text-[12px] text-[#6B6B78]">
+                  Nothing sends until you click Approve.
+                </span>
                 <button
                   type="button"
-                  onClick={toggleMute}
-                  className="absolute right-3.5 bottom-3.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-black/55 px-3.5 py-1.5 text-[12px] font-medium text-white backdrop-blur-md transition-colors hover:bg-black/75"
+                  onClick={() => setApprovedDemo((v) => !v)}
+                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-5 py-2.5 text-[13px] font-medium transition-all ${
+                    approvedDemo
+                      ? 'bg-emerald-600 text-white shadow-sm'
+                      : 'bg-[#17171C] text-white shadow-md shadow-black/10 hover:bg-black'
+                  }`}
                 >
-                  {isMuted ? (
+                  {approvedDemo ? (
                     <>
-                      <VolumeX className="h-3.5 w-3.5" />
-                      <span>Unmute</span>
+                      <Check className="h-4 w-4" />
+                      <span>Approved · Ready to Post</span>
                     </>
                   ) : (
                     <>
-                      <Volume2 className="h-3.5 w-3.5 text-[#C4B0FA]" />
-                      <span>Sound On</span>
+                      <span>Approve Reply</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </>
                   )}
                 </button>

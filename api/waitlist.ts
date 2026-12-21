@@ -117,13 +117,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
   }
 
+  const productUrl =
+    typeof parsed.product_url === 'string' && parsed.product_url.trim()
+      ? parsed.product_url.trim().slice(0, 300)
+      : null;
+
   let totalCount: number | null = null;
 
   if (hasSupabase && headers) {
     const insertRes = await fetch(`${supabaseUrl}/rest/v1/waitlist`, {
       method: 'POST',
       headers: { ...headers, Prefer: 'resolution=ignore-duplicates,return=minimal' },
-      body: JSON.stringify({ email, source: 'norva-page' }),
+      body: JSON.stringify({
+        email,
+        source: 'norva-page',
+        ...(productUrl ? { product_url: productUrl } : {}),
+      }),
     });
 
     if (!insertRes.ok) {
@@ -145,7 +154,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       await sendMail({
         subject: `[Norva Beta] New waitlist signup: ${email}`,
         replyTo: email,
-        text: `New founder joined the Norva Private Beta waitlist:\n\nEmail: ${email}\nSource: norva-page`,
+        text: `New founder joined the Norva Private Beta waitlist:\n\nEmail: ${email}\nSaaS URL: ${productUrl || 'Not provided'}\nSource: norva-page`,
       });
     } catch (err) {
       console.error('Waitlist POST SMTP error:', err);
