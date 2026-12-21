@@ -195,7 +195,7 @@ export function ClosingCTA() {
                             type="text"
                             value={goal}
                             onChange={(e) => setGoal(e.target.value)}
-                            placeholder="e.g. Waitlist Signups, Mac .dmg downloads, Beta feedback..."
+                            placeholder="e.g. Waitlist Signups, Early Demo Calls, Beta feedback..."
                             className="flex-1 rounded-xl border border-black/[0.08] bg-[#FAF9F7] px-3.5 py-2.5 text-[13.5px] text-[#17171C] placeholder:text-[#8E8E98] focus:border-[#7B5CF0] focus:bg-white focus:outline-none"
                           />
                           <button

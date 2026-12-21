@@ -129,25 +129,15 @@ export function Hero() {
                   onSubmit={handleWaitlistSubmit}
                   className="flex w-full flex-col gap-2.5"
                 >
-                  <div className="flex w-full flex-col gap-2.5 sm:flex-row sm:items-center">
-                    <input
-                      id="hero-waitlist-input"
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="you@yoursaas.com"
-                      className="h-12 min-h-[48px] w-full rounded-full border border-[#E2DFD9] bg-white/95 px-5 py-3 text-[14.5px] text-[#17171C] placeholder-[#8E8E98] shadow-xs outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15 sm:flex-1"
-                    />
-                    <button
-                      type="submit"
-                      disabled={status === 'submitting'}
-                      className="inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 text-[14.5px] font-medium text-white shadow-lg shadow-black/10 transition-all hover:bg-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      <span>{status === 'submitting' ? 'Joining...' : 'Join the waitlist'}</span>
-                      <ArrowRight className="h-4 w-4" />
-                    </button>
-                  </div>
+                  <input
+                    id="hero-waitlist-input"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@yoursaas.com"
+                    className="h-12 min-h-[48px] w-full rounded-full border border-[#E2DFD9] bg-white/95 px-5 py-3 text-[14.5px] text-[#17171C] placeholder-[#8E8E98] shadow-xs outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15"
+                  />
                   <div className="relative flex items-center">
                     <Globe className="pointer-events-none absolute left-4 h-4 w-4 text-[#8E8E98]" />
                     <input
@@ -156,9 +146,17 @@ export function Hero() {
                       onChange={(e) => setProductUrl(e.target.value)}
                       placeholder="your SaaS URL (optional)"
                       aria-label="Your SaaS URL (optional)"
-                      className="h-11 w-full rounded-full border border-[#E2DFD9] bg-white/85 pr-4 pl-10 text-[13.5px] text-[#17171C] placeholder-[#8E8E98] outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15"
+                      className="h-11 w-full rounded-full border border-[#E2DFD9] bg-white/90 pr-4 pl-10 text-[13.5px] text-[#17171C] placeholder-[#8E8E98] outline-none transition-all focus:border-[#7B5CF0] focus:ring-2 focus:ring-[#7B5CF0]/15"
                     />
                   </div>
+                  <button
+                    type="submit"
+                    disabled={status === 'submitting'}
+                    className="inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#17171C] px-6 text-[14.5px] font-medium text-white shadow-lg shadow-black/10 transition-all hover:bg-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <span>{status === 'submitting' ? 'Joining...' : 'Join the waitlist'}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </button>
                 </form>
               )}
 

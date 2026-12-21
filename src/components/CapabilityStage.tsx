@@ -37,8 +37,8 @@ const AGENT_FEED: NotificationItem[] = [
   {
     id: 4,
     app: 'RESULTS',
-    title: 'New Signups & App Downloads',
-    message: '+14 verified waitlist signups & +9 macOS (.dmg) downloads from this week’s threads.',
+    title: 'Verified Waitlist Signups',
+    message: '+14 verified waitlist signups from this week’s Reddit, X, and LinkedIn threads.',
     time: '12m ago',
     color: '#F59E0B',
     icon: <Download className="h-5 w-5" />,

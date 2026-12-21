@@ -6,7 +6,7 @@ const productCards: CardItem[] = [
     id: 'voice-dna',
     title: 'Sounds Exactly Like You',
     description:
-      'Norva studies your past Reddit comments, WhatsApp chats, or X posts so every reply matches your natural tone, sentence length, and phrasing.',
+      'Norva studies your past Reddit comments, X posts, or pasted replies so every draft matches your natural tone, sentence length, and phrasing.',
     imgSrc:
       'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1400&q=80',
     icon: <Sparkles size={20} />,
@@ -43,14 +43,14 @@ const productCards: CardItem[] = [
     tag: 'Waitlist Goal',
   },
   {
-    id: 'app-downloads',
-    title: 'Mac & Windows Downloads',
+    id: 'follow-ups',
+    title: 'Shares Your Link When Ready',
     description:
-      'Launching a desktop or mobile app? Norva counts every real .dmg and .exe download broken down by platform and campaign.',
+      'Norva drafts helpful replies first and only suggests sharing your SaaS waitlist link once the person responds with genuine interest.',
     imgSrc:
       'https://images.unsplash.com/photo-1620641788421-7a1c342ea42e?auto=format&fit=crop&w=1400&q=80',
     icon: <Download size={20} />,
-    tag: 'Downloads Goal',
+    tag: 'Natural Follow-Up',
   },
 ];
 

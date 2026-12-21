@@ -32,12 +32,12 @@ export function IntentToActionSection() {
     },
     {
       step: 'Step 04',
-      title: 'Count real signups & downloads',
-      content: 'See exactly how many people joined your waitlist or downloaded your Mac & Windows app.',
+      title: 'Count real waitlist signups',
+      content: 'See exactly how many people clicked through and joined your SaaS waitlist from each thread.',
       image:
         'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop',
       badge: 'Real Results',
-      metric: 'Waitlist & .dmg',
+      metric: 'Waitlist Signups',
     },
   ];
 

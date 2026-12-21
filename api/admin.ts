@@ -636,6 +636,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       authenticated: true,
       waitlist: waitlistRes.data || [],
       contacts: contactRes.data || [],
+      website_visits: (visitsRes.data || []).slice(0, 200),
       summary: {
         unique_website_visits: seenVisitorsBySource.size,
         visit_sources: visitSources,

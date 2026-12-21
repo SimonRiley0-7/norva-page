@@ -126,7 +126,14 @@ interface PricingRateRow {
   updated_at: string;
 }
 
-type AdminTab = 'overview' | 'users' | 'ledger' | 'pricing' | 'waitlist' | 'contacts';
+interface WebsiteVisitRow {
+  visitor_hash: string;
+  referrer_source: string;
+  path: string;
+  created_at: string;
+}
+
+type AdminTab = 'overview' | 'users' | 'ledger' | 'pricing' | 'waitlist' | 'contacts' | 'visits';
 
 function formatPlatformName(p: string): string {
   if (p === 'ai') return 'AI (Gemma 3 12B)';
@@ -178,6 +185,7 @@ export function AdminPage({
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
   const [pricing, setPricing] = useState<PricingRateRow[]>([]);
   const [waitlist, setWaitlist] = useState<WaitlistRow[]>([]);
+  const [visits, setVisits] = useState<WebsiteVisitRow[]>([]);
   const [contacts, setContacts] = useState<ContactRow[]>([]);
 
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -211,6 +219,7 @@ export function AdminPage({
       localStorage.setItem('norva_is_founder', '1');
       const data = await res.json();
       setWaitlist(Array.isArray(data.waitlist) ? data.waitlist : []);
+      setVisits(Array.isArray(data.website_visits) ? data.website_visits : []);
       setContacts(Array.isArray(data.contacts) ? data.contacts : []);
       setSummary(data.summary || null);
       setPlatforms(Array.isArray(data.platform_breakdown) ? data.platform_breakdown : []);
@@ -748,6 +757,7 @@ export function AdminPage({
                 { id: 'pricing', label: 'Pricing Rates' },
                 { id: 'waitlist', label: `Waitlist (${waitlist.length})` },
                 { id: 'contacts', label: `Messages (${contacts.length})` },
+                { id: 'visits', label: `Visits (${visits.length})` },
               ] as const
             ).map((t) => (
               <button
@@ -1211,6 +1221,53 @@ export function AdminPage({
                   </div>
                 </div>
               ))
+            )}
+          </div>
+        )}
+
+        {/* 7. Website Visits */}
+        {activeTab === 'visits' && (
+          <div className="space-y-4">
+            <p className="text-xs text-[#5A5A66]">
+              Unique visits deduplicated by visitor hash + path. Mobile in-app browsers (e.g. LinkedIn app, WhatsApp) often strip referrers and show as <code className="font-mono">direct</code> unless the link includes <code className="font-mono">?utm_source=linkedin</code>.
+            </p>
+            {visits.length === 0 ? (
+              <div className="py-12 text-center text-sm text-[#8E8E98]">No website visits recorded in this window.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-black/[0.06] text-[11px] font-semibold tracking-wider text-[#8E8E98] uppercase">
+                      <th className="py-2.5 pr-4">Time</th>
+                      <th className="py-2.5 pr-4">Source</th>
+                      <th className="py-2.5 pr-4">Page</th>
+                      <th className="py-2.5 pr-4">Visitor ID</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/[0.04]">
+                    {visits
+                      .filter((v) => {
+                        const q = query.trim().toLowerCase();
+                        if (!q) return true;
+                        return `${v.referrer_source} ${v.path} ${v.visitor_hash}`.toLowerCase().includes(q);
+                      })
+                      .map((v, idx) => (
+                        <tr key={`${v.visitor_hash}-${v.path}-${idx}`} className="hover:bg-black/[0.015]">
+                          <td className="py-3 pr-4 text-[#5A5A66]">
+                            {new Date(v.created_at).toLocaleString()}
+                          </td>
+                          <td className="py-3 pr-4">
+                            <span className="inline-flex rounded-full bg-[#7B5CF0]/10 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#7B5CF0]">
+                              {v.referrer_source}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4 font-mono text-[#17171C]">{v.path}</td>
+                          <td className="py-3 pr-4 font-mono text-[#8E8E98]">{v.visitor_hash.slice(0, 8)}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         )}

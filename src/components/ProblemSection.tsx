@@ -33,7 +33,7 @@ export function ProblemSection() {
       name: 'Cold DM Tools',
       icon: MailWarning,
       frictionHeadline: 'Spams non-followers. Zero real conversion attribution.',
-      frictionDetail: 'Triggers platform bans and cannot verify real waitlist or .dmg/.exe downloads.',
+      frictionDetail: 'Triggers platform bans and cannot verify real waitlist signups.',
     },
   ];
 

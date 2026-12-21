@@ -8,7 +8,7 @@ export function FAQSection() {
   const faqs = [
     {
       q: 'How does Norva sound like me instead of ChatGPT?',
-      a: 'Norva learns your natural writing style—sentence length, lowercase vs. standard casing, contractions, and how you open replies—from your existing Reddit comments, WhatsApp chat export, or X archive. It also strips out robotic AI phrases and formatting automatically.',
+      a: 'Norva learns your natural writing style—sentence length, lowercase vs. standard casing, contractions, and how you open replies—from your existing Reddit comments, X archive, or pasted founder replies. It also strips out robotic AI phrases and formatting automatically.',
     },
     {
       q: 'Will Norva get my Reddit, X, or LinkedIn account banned?',
@@ -19,8 +19,8 @@ export function FAQSection() {
       a: 'Yes. Every drafted reply appears in your 1-Click Approval Queue alongside the original post and community rules. You can approve, edit, regenerate, or skip any reply—and Norva learns your preferences every time you edit a draft.',
     },
     {
-      q: 'How does Norva track waitlist signups and app downloads?',
-      a: 'When you choose Waitlist Signups or App Downloads as your goal, Norva tracks real signups and macOS (.dmg) / Windows (.exe) downloads back to the exact campaign and social thread that drove them.',
+      q: 'How does Norva track waitlist signups?',
+      a: 'When you choose Waitlist Signups as your goal, Norva tracks real signups back to the exact campaign and social thread that drove them.',
     },
     {
       q: 'What platforms and campaign durations are supported?',

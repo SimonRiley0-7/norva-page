@@ -4,12 +4,12 @@ const ROW1 = [
   'Respect every subreddit rule',
   'Answer the question before pitching',
   'Space replies naturally like a human',
-  'Count Mac & Windows app downloads',
+  'Surface fresh LinkedIn & X pain posts',
 ];
 
 const ROW2 = [
-  'Import your Reddit or WhatsApp style',
-  'Pick Waitlist Signups or App Downloads',
+  'Match your Voice DNA from real replies',
+  'Share your waitlist link only when interested',
   'Run campaigns for 3, 7, 14, or 30 days',
   'Approve replies with 1 click',
   'Zero robotic AI-slop phrasing',
