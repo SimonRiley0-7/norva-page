@@ -16,7 +16,6 @@ import { Footer } from './components/Footer';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { TermsPage } from './pages/TermsPage';
 import { ExamplesPage } from './pages/ExamplesPage';
-import { PricingPage } from './pages/PricingPage';
 import { ContactPage } from './pages/ContactPage';
 import { AdminPage } from './pages/AdminPage';
 import { AdminInstagramPage } from './pages/AdminInstagramPage';
@@ -43,10 +42,6 @@ const ROUTE_META: Record<
     title: 'Real Reply Examples — Norva',
     description:
       'See how Norva sounds like you across Reddit, X, and LinkedIn — helping first, pitching only when it fits, and attributing signups and downloads.',
-  },
-  '/pricing': {
-    title: 'Pricing — Norva',
-    description: 'Simple pay-as-you-go Instagram lead pricing — ₹100 for 250 leads or custom Enterprise.',
   },
   '/contact': {
     title: 'Contact — Norva',
@@ -238,8 +233,6 @@ export function App() {
           <TermsPage />
         ) : currentPath === '/examples' ? (
           <ExamplesPage onJoinBeta={scrollToBeta} />
-        ) : currentPath === '/pricing' ? (
-          <PricingPage onNavigate={navigate} />
         ) : currentPath === '/contact' ? (
           <ContactPage />
         ) : (
